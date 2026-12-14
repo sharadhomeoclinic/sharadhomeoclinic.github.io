@@ -1,17 +1,30 @@
-// Dr. Sharad Homeo Clinic — progressive enhancement. With JS off every
-// action is still a plain link; this file adds live status, copy/share,
-// the click-to-load map, the floating WhatsApp button and the mobile bar.
-// build.mjs wraps this file in an IIFE together with src/lib/hours.mjs.
+// Dr. Sharad Homoeo Clinic — progressive enhancement. With JS off every
+// action is still a plain link and every fact is printed in the page; this
+// file adds the live open/closed line, copy and share, the click-to-load map,
+// the mobile menu, the floating WhatsApp button and the mobile bar.
+// build.mjs wraps this file in an IIFE together with src/lib/hours.mjs
+// (DAY_KEYS, zonedNow, computeStatus, statusText, fmtRange …).
 
 var cfgEl = document.getElementById('cfg');
 var cfg = cfgEl ? JSON.parse(cfgEl.textContent) : null;
-var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var motionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+var reduced = function () { return !!(motionQuery && motionQuery.matches); };
 var $ = function (s, r) { return (r || document).querySelector(s); };
 var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
-/* ---------- live status (Asia/Kolkata) ---------- */
+/* ---------- local preview: folder links need an explicit index.html over file:// ---------- */
+if (location.protocol === 'file:') {
+  $$('a[href]').forEach(function (a) {
+    var h = a.getAttribute('href');
+    var i = h.indexOf('#');
+    var p = i > -1 ? h.slice(0, i) : h;
+    if (p && /\/$/.test(p) && !/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(p)) a.setAttribute('href', p + 'index.html' + (i > -1 ? h.slice(i) : ''));
+  });
+}
+
+/* ---------- live status, always computed in the clinic's time zone (Asia/Kolkata) ---------- */
 function nowInClinic() {
-  // ?now=YYYY-MM-DDTHH:MM (IST) lets the team preview any moment, e.g. ?now=2026-12-13T21:45
+  // ?now=YYYY-MM-DDTHH:MM (Indian time) previews any moment, e.g. ?now=2026-12-13T21:45
   var m = /[?&]now=(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})/.exec(location.search);
   return m ? new Date(m[1] + ':00+05:30') : new Date();
 }
@@ -46,34 +59,44 @@ function paintStatus() {
 }
 paintStatus();
 setInterval(paintStatus, 30000);
+// Phones freeze timers in background tabs: repaint as soon as the page is visible again.
+document.addEventListener('visibilitychange', function () { if (!document.hidden) paintStatus(); });
 
-/* ---------- toast ---------- */
+/* ---------- toast (aria-live) ---------- */
 var toastEl = $('.toast');
 var toastTimer;
 function toast(msg, isError) {
   if (!toastEl) return;
-  $('span', toastEl).textContent = msg;
+  var span = $('span', toastEl);
+  span.textContent = '';
   toastEl.classList.toggle('err', !!isError);
   toastEl.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, isError ? 7000 : 3200);
+  // Set the text a moment later so screen readers also announce a repeated message; never break a phone number.
+  setTimeout(function () { span.textContent = msg.replace(/(\+\d{2}) (\d{5}) (\d{5})/g, '$1\u00a0$2\u00a0$3'); }, 50);
+  toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, isError ? 9000 : 3200);
 }
 
-/* ---------- copy ---------- */
+/* ---------- copy: Clipboard API -> execCommand fallback -> toast with the value ---------- */
 function legacyCopy(text) {
+  var active = document.activeElement;
   var ta = document.createElement('textarea');
   ta.value = text;
   ta.setAttribute('readonly', '');
-  ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;';
+  ta.setAttribute('aria-hidden', 'true');
+  ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;';
   document.body.appendChild(ta);
   ta.select();
+  try { ta.setSelectionRange(0, text.length); } catch (e) { /* older iOS */ }
   var ok = false;
   try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
   document.body.removeChild(ta);
+  // Selecting the textarea moved focus; give it back to the button the visitor pressed.
+  if (active && active.focus) { try { active.focus({ preventScroll: true }); } catch (e) { active.focus(); } }
   return ok;
 }
 function copyText(text) {
-  if (navigator.clipboard && window.isSecureContext) {
+  if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
     return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return legacyCopy(text); });
   }
   return Promise.resolve(legacyCopy(text));
@@ -83,65 +106,83 @@ $$('[data-copy]').forEach(function (btn) {
     var kind = btn.getAttribute('data-copy');
     var value = kind === 'phone' ? cfg.phone : cfg.address;
     copyText(value).then(function (ok) {
-      if (ok) {
-        toast(kind === 'phone' ? cfg.toast.copiedPhone : cfg.toast.copiedAddress);
-        btn.classList.add('done');
-        setTimeout(function () { btn.classList.remove('done'); }, 1800);
-      } else {
-        toast(cfg.toast.copyFailed.replace('{value}', value), true);
-      }
+      if (!ok) { btn.classList.remove('done'); toast(cfg.toast.copyFailed.replace('{value}', value), true); return; }
+      toast(kind === 'phone' ? cfg.toast.copiedPhone : cfg.toast.copiedAddress);
+      btn.classList.add('done'); // the glyph morphs into a check mark (CSS)
+      clearTimeout(btn.doneTimer);
+      btn.doneTimer = setTimeout(function () { btn.classList.remove('done'); }, 1800);
     });
   });
 });
 
-/* ---------- share ---------- */
+/* ---------- share: system share sheet -> copy the text and link -> toast ---------- */
+function shareByCopy(data) {
+  var all = data.text + ' ' + data.url;
+  copyText(all).then(function (ok) { toast(ok ? cfg.toast.copiedLink : cfg.toast.copyFailed.replace('{value}', all), !ok); });
+}
 $$('[data-share]').forEach(function (btn) {
   btn.addEventListener('click', function () {
     var data = { title: cfg.toast.shareTitle, text: cfg.toast.shareText, url: cfg.shareUrl };
-    if (navigator.share) {
-      navigator.share(data).catch(function () {});
-      return;
-    }
-    var all = data.text + ' ' + data.url;
-    copyText(all).then(function (ok) {
-      toast(ok ? cfg.toast.copiedLink : cfg.toast.copyFailed.replace('{value}', all), !ok);
+    var canShare = navigator.share && (!navigator.canShare || navigator.canShare(data));
+    if (!canShare) { shareByCopy(data); return; }
+    navigator.share(data).catch(function (e) {
+      // AbortError = the visitor closed the share sheet; anything else means sharing is unavailable.
+      if (!e || e.name !== 'AbortError') shareByCopy(data);
     });
   });
 });
 
-/* ---------- click-to-load map (no request to Google before the tap) ---------- */
+/* ---------- click-to-load map: nothing is requested from Google before the tap ---------- */
 $$('[data-loadmap]').forEach(function (btn) {
   btn.addEventListener('click', function () {
     var box = btn.closest('[data-map]');
     if (!box || $('iframe', box)) return;
     var f = document.createElement('iframe');
-    f.src = cfg.mapEmbed;
+    var shown = false;
+    var reveal = function () {
+      if (shown) return;
+      shown = true;
+      var hadFocus = document.activeElement === btn;
+      box.classList.add('ready'); // hides the placeholder and its button
+      if (hadFocus) f.focus();
+    };
     f.title = cfg.mapTitle;
-    f.loading = 'lazy';
     f.referrerPolicy = 'no-referrer-when-downgrade';
     f.setAttribute('allowfullscreen', '');
-    f.addEventListener('load', function () { box.classList.add('ready'); });
+    f.addEventListener('load', reveal);
+    f.src = cfg.mapEmbed;
     box.appendChild(f);
-    setTimeout(function () { box.classList.add('ready'); f.focus(); }, 1200);
+    btn.setAttribute('aria-busy', 'true');
+    setTimeout(reveal, 1500);
   });
 });
 
-/* ---------- header: scrolled state, menu ---------- */
+/* ---------- header: scrolled state and the mobile menu ---------- */
 var hdr = $('.hdr');
 var menuBtn = $('.menu-b');
+var mnav = $('#mnav');
+var menuOpen = function () { return !!hdr && hdr.classList.contains('open'); };
 function onScroll() { if (hdr) hdr.classList.toggle('scrolled', window.scrollY > 8); }
 window.addEventListener('scroll', onScroll, { passive: true });
 onScroll();
-function setMenu(open) {
+function setMenu(open, focusFirst) {
   if (!hdr || !menuBtn) return;
   hdr.classList.toggle('open', open);
   menuBtn.setAttribute('aria-expanded', String(open));
   menuBtn.setAttribute('aria-label', open ? cfg.aria.menuClose : cfg.aria.menuOpen);
+  if (open && focusFirst) { var first = $('a', mnav); if (first) first.focus(); }
 }
-if (menuBtn) {
-  menuBtn.addEventListener('click', function () { setMenu(!hdr.classList.contains('open')); });
-  $$('#mnav a').forEach(function (a) { a.addEventListener('click', function () { setMenu(false); }); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && hdr.classList.contains('open')) { setMenu(false); menuBtn.focus(); } });
+if (hdr && menuBtn && mnav) {
+  // Opened from the keyboard (Enter/Space: click detail 0) -> focus moves to the first menu item.
+  menuBtn.addEventListener('click', function (e) { setMenu(!menuOpen(), e.detail === 0); });
+  $$('a', mnav).forEach(function (a) { a.addEventListener('click', function () { setMenu(false); }); });
+  document.addEventListener('keydown', function (e) {
+    if ((e.key === 'Escape' || e.key === 'Esc') && menuOpen()) { setMenu(false); menuBtn.focus(); }
+  });
+  // Close when focus or a tap leaves the header, or when the layout no longer shows the menu button.
+  hdr.addEventListener('focusout', function (e) { if (menuOpen() && e.relatedTarget && !hdr.contains(e.relatedTarget)) setMenu(false); });
+  document.addEventListener('click', function (e) { if (menuOpen() && !hdr.contains(e.target)) setMenu(false); });
+  window.addEventListener('resize', function () { if (menuOpen() && !menuBtn.getClientRects().length) setMenu(false); });
 }
 
 /* ---------- language switch: keep the section, remember the choice ---------- */
@@ -152,16 +193,22 @@ function currentSection() {
 }
 $$('[data-lang-switch]').forEach(function (a) {
   a.addEventListener('click', function (e) {
-    var to = a.getAttribute('data-lang-switch');
-    try { localStorage.setItem(cfg.storageKey, to); } catch (err) { /* private mode */ }
+    try { localStorage.setItem(cfg.storageKey, a.getAttribute('data-lang-switch')); } catch (err) { /* storage blocked */ }
     var sec = currentSection();
     var href = a.getAttribute('href').split('#')[0] + (sec ? '#' + sec : '');
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) { a.setAttribute('href', href); return; }
+    a.setAttribute('href', href);
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return; // new tab/window: let the browser handle it
     e.preventDefault();
     var group = a.closest('.lang');
-    if (group && !reduced) { group.classList.add('go'); setTimeout(function () { location.href = href; }, 200); }
+    if (group && !reduced()) { group.classList.add('go'); setTimeout(function () { location.href = href; }, 200); }
     else location.href = href;
   });
+});
+// Coming back with the Back button (page restored from memory): undo the switch animation, refresh the status.
+window.addEventListener('pageshow', function (e) {
+  if (!e.persisted) return;
+  $$('.lang.go').forEach(function (g) { g.classList.remove('go'); });
+  paintStatus();
 });
 
 /* ---------- floating WhatsApp + mobile bar: only after the hero actions leave the screen ---------- */
@@ -179,11 +226,15 @@ if ('IntersectionObserver' in window && heroActs) {
     entries.forEach(function (en) { pastHero = !en.isIntersecting && en.boundingClientRect.top < 0; });
     syncFloating();
   }).observe(heroActs);
-  // Keep the button off content it could cover (map, action row, closing band, footer).
-  var inZone = new Set();
+  // Keep the button off content it could cover (map, action row, closing band, footer …).
+  var inZone = [];
   var avoid = new IntersectionObserver(function (entries) {
-    entries.forEach(function (en) { if (en.isIntersecting) inZone.add(en.target); else inZone.delete(en.target); });
-    blocked = inZone.size;
+    entries.forEach(function (en) {
+      var i = inZone.indexOf(en.target);
+      if (en.isIntersecting && i < 0) inZone.push(en.target);
+      else if (!en.isIntersecting && i > -1) inZone.splice(i, 1);
+    });
+    blocked = inZone.length;
     syncFloating();
   }, { rootMargin: '-78% 0px 0px 0px' });
   $$('.mapf, .acts, .cta, .foot, .qcard, .con-art').forEach(function (el) { avoid.observe(el); });
@@ -192,10 +243,10 @@ if ('IntersectionObserver' in window && heroActs) {
   syncFloating();
 }
 
-/* ---------- closing band: the Calendula linework draws itself once, when it comes into view ---------- */
+/* ---------- closing band: the Calendula linework draws itself once (CSS in the SVG respects reduced motion) ---------- */
 var line = $('.cta-art img[data-src]');
-function showLine() { if (line && !line.src) line.src = line.getAttribute('data-src'); }
-if (line && 'IntersectionObserver' in window && !reduced) {
+function showLine() { if (line && !line.getAttribute('src')) line.src = line.getAttribute('data-src'); }
+if (line && 'IntersectionObserver' in window && !reduced()) {
   var drawObs = new IntersectionObserver(function (entries) {
     if (entries[0].isIntersecting) { showLine(); drawObs.disconnect(); }
   }, { threshold: 0.2 });
@@ -208,7 +259,10 @@ if (navLinks.length && 'IntersectionObserver' in window) {
   var spy = new IntersectionObserver(function (entries) {
     entries.forEach(function (en) {
       if (!en.isIntersecting) return;
-      navLinks.forEach(function (a) { a.setAttribute('aria-current', a.getAttribute('href') === '#' + en.target.id ? 'true' : 'false'); });
+      navLinks.forEach(function (a) {
+        if (a.getAttribute('href') === '#' + en.target.id) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      });
     });
   }, { rootMargin: '-45% 0px -50% 0px' });
   $$('main section[id]').forEach(function (s) { spy.observe(s); });

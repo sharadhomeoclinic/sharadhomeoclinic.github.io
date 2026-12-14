@@ -68,6 +68,9 @@ export function renderPage(ctx) {
     shareUrl: pageUrl, mapEmbed: K.mapEmbed, mapTitle: C.name[lang] + ' — ' + L.visit.openInMaps
   };
 
+  // Head script: marks JS as available; links the web manifest only when served over http(s) (a file:// preview
+  // would log a CORS error); lands on a #section instantly instead of smooth-scrolling the whole page; and on the
+  // English page, for a fresh visit (not Back/reload), opens the Hindi page if the visitor chose Hindi before.
   const head = `<!doctype html>
 <html lang="${site.site.htmlLang[lang]}" class="l-${lang}" dir="ltr">
 <head>
@@ -100,12 +103,11 @@ ${site.site.indexing ? '' : '<meta name="robots" content="noindex, nofollow">\n'
 <link rel="icon" href="${base}assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="${base}assets/brand/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="${base}assets/brand/apple-touch-icon.png">
-<link rel="manifest" href="${base}site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 ${ctx.fonts.map((f) => `<link rel="stylesheet" href="${esc(f)}">`).join('\n')}
 <link rel="stylesheet" href="${base}assets/styles.css?v=${assets.cssHash}">
-<script>(function(d){d.documentElement.classList.add('js');${lang === 'en' ? `try{if(localStorage.getItem('shc-lang')==='hi'&&!location.hash.match(/stay/)){location.replace('hi/'+location.hash)}}catch(e){}` : ''}})(document)</script>
+<script>(function(d,l){var h=d.documentElement,f=l.protocol==='file:';h.classList.add('js');if(!f){var m=d.createElement('link');m.rel='manifest';m.href='${base}site.webmanifest';d.head.appendChild(m)}if(l.hash){h.style.scrollBehavior='auto';addEventListener('load',function(){setTimeout(function(){h.style.scrollBehavior=''},300)})}${lang === 'en' ? `try{var n=performance.getEntriesByType('navigation')[0];if(localStorage.getItem('shc-lang')==='hi'&&(!n||n.type==='navigate'))l.replace('hi/'+(f?'index.html':'')+l.hash)}catch(e){}` : ''}})(document,location)</script>
 <script type="application/ld+json">${ctx.jsonLd}</script>
 </head>`;
 
@@ -268,7 +270,7 @@ ${sprite()}
 
   const act = (inner, label, opts) => opts.href
     ? (opts.ext ? `<a class="act" href="${esc(opts.href)}" target="_blank" rel="noopener"><span class="ic">${inner}</span><span>${esc(label)}</span><span class="sr"> ${esc(nt)}</span></a>`
-      : `<a class="act" href="${esc(opts.href)}"${opts.dl ? ` download="${esc(opts.dl)}"` : ''}><span class="ic">${inner}</span><span>${esc(label)}</span></a>`)
+      : `<a class="act" href="${esc(opts.href)}"${opts.type ? ` type="${esc(opts.type)}"` : ''}><span class="ic">${inner}</span><span>${esc(label)}</span></a>`)
     : `<button class="act js-only" type="button" ${opts.data}><span class="ic">${inner}</span><span>${esc(label)}</span></button>`;
 
   const mapPlan = `<svg class="plan" viewBox="0 0 560 440" aria-hidden="true" focusable="false">
@@ -335,7 +337,7 @@ ${sprite()}
       ${act(icon('map'), L.actions.maps, { href: K.mapsListing, ext: true })}
       ${act(copyIcon('copyAddr'), L.actions.copyAddress, { data: 'data-copy="address"' })}
       ${act(copyIcon('copyNum'), L.actions.copyPhone, { data: 'data-copy="phone"' })}
-      ${act(icon('user'), L.actions.save, { href: base + site.site.vcardFile, dl: site.site.vcardFile })}
+      ${act(icon('user'), L.actions.save, { href: base + site.site.vcardFile, type: 'text/vcard' })}
       ${act(icon('share'), L.actions.share, { data: 'data-share' })}
     </div>
   </div>
@@ -464,9 +466,11 @@ ${fonts.map((f) => `<link rel="stylesheet" href="${esc(f)}">`).join('\n')}
 <body class="nf">
 <main class="wrap nf-in">
   ${ctx.art.logo}
-  <h1 class="h2">${esc(E.title)}</h1><p>${esc(E.text)}</p><p><a class="btn btn-p" href="${root}">${esc(E.back)}</a></p>
-  <h2 class="h2" lang="hi">${esc(I.title)}</h2><p lang="hi">${esc(I.text)}</p><p><a class="btn btn-o" lang="hi" href="${root}hi/">${esc(I.back)}</a></p>
+  <h1 class="h2">${esc(E.title)}</h1><p>${esc(E.text)}</p><p><a class="btn btn-p" href="${root}" data-lang="en">${esc(E.back)}</a></p>
+  <h2 class="h2" lang="hi">${esc(I.title)}</h2><p lang="hi">${esc(I.text)}</p><p><a class="btn btn-o" lang="hi" href="${root}hi/" data-lang="hi">${esc(I.back)}</a></p>
+  <p class="nf-c"><a href="${esc(site.clinic.phone.tel)}">${esc(site.clinic.phone.display)}</a> · <a href="${esc(site.links.whatsapp)}" target="_blank" rel="noopener">WhatsApp<span class="sr"> ${esc(site.en.aria.newTab)}</span></a></p>
 </main>
+<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-lang]');if(a)try{localStorage.setItem('shc-lang',a.getAttribute('data-lang'))}catch(x){}})</script>
 </body>
 </html>
 `;

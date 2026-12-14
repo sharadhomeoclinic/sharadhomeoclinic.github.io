@@ -1,4 +1,4 @@
-/* Dr. Sharad Homeo Clinic — "Herbarium editorial" design system.
+/* Dr. Sharad Homoeo Clinic — "Herbarium editorial" design system.
    Palette re-tuned to the "sh" sprout logo (greens) while keeping the
    paper / ink / gold editorial character. build.mjs minifies this file. */
 
@@ -447,6 +447,8 @@ details[open] > summary .pm::after { transform: rotate(0); }
 .nf-in .h2 { margin: 24px 0 10px; }
 .nf-in [lang="hi"] { font-family: var(--deva-sans); }
 .nf-in .h2[lang="hi"] { font-family: var(--deva-serif); font-weight: 400; line-height: 1.4; }
+.nf-c { margin-top: 36px; padding-top: 18px; border-top: 1px solid var(--rule-s); font: 600 1.0625rem/1.6 var(--sans); }
+.nf-c a { color: var(--green); }
 
 /* ───────── responsive ───────── */
 @media (max-width: 1240px) {

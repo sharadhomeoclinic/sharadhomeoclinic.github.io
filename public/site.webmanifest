@@ -1,7 +1,10 @@
 {
-  "name": "Dr. Sharad Homeo Clinic",
-  "short_name": "Sharad Homeo Clinic",
+  "id": "./",
+  "name": "Dr. Sharad Homoeo Clinic",
+  "short_name": "Sharad Homoeo Clinic",
+  "description": "Homoeopathy (homeopathy) clinic of Dr. Sharad Shyam Dwivedi, BHMS, MD (Hom), at Beli Road, New Katra, Prayagraj (Allahabad). Hours, directions, WhatsApp.",
   "lang": "en-IN",
+  "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "display": "browser",
