@@ -15,7 +15,7 @@
   },
   "site": {
     "url": "https://sharadhomeoclinic.github.io",
-    "indexing": false,
+    "indexing": true,
     "languages": [
       "en",
       "hi"
@@ -29,7 +29,9 @@
       "en": "/",
       "hi": "/hi/"
     },
-    "vcardFile": "dr-sharad-homoeo-clinic.vcf"
+    "vcardFile": "dr-sharad-homoeo-clinic.vcf",
+    "googleSiteVerification": "",
+    "_indexingNote": "Indexing switched ON by the family on 2026-12-14 to test on GitHub Pages. Paste the Google Search Console HTML-tag code into googleSiteVerification to verify ownership."
   },
   "clinic": {
     "name": {

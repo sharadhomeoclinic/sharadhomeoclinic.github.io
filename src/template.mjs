@@ -78,7 +78,7 @@ export function renderPage(ctx) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(L.meta.title)}</title>
 <meta name="description" content="${esc(L.meta.description)}">
-${site.site.indexing ? '' : '<meta name="robots" content="noindex, nofollow">\n'}<meta name="color-scheme" content="light">
+${site.site.indexing ? '' : '<meta name="robots" content="noindex, nofollow">\n'}${site.site.googleSiteVerification ? `<meta name="google-site-verification" content="${esc(site.site.googleSiteVerification)}">\n` : ''}<meta name="color-scheme" content="light">
 <meta name="theme-color" content="#FAF6EC">
 <link rel="canonical" href="${esc(pageUrl)}">
 <link rel="alternate" hreflang="en-IN" href="${esc(site.site.url.replace(/\/$/, '') + site.site.paths.en)}">
