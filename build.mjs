@@ -372,6 +372,9 @@ write('site.webmanifest', JSON.stringify({
 }, null, 2) + '\n');
 write(site.site.vcardFile, vcard());
 write('.nojekyll', '');
+// Files that must sit unchanged at the site root (e.g. the Google Search Console verification file).
+const ROOT_FILES = path.join(SRC, 'root');
+if (fs.existsSync(ROOT_FILES)) for (const f of fs.readdirSync(ROOT_FILES)) copy(path.join(ROOT_FILES, f), f);
 
 for (const [rel, html] of Object.entries(pages)) {
   checkPage(rel, html);
