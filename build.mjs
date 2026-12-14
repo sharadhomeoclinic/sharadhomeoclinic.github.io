@@ -9,7 +9,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import * as H from './src/lib/hours.mjs';
-import { renderPage, render404 } from './src/template.mjs';
+import { renderPage, render404, siteVerification } from './src/template.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(ROOT, 'src');
@@ -34,38 +34,123 @@ const BANNED_CLAIMS = termRx([
   'best', 'top', 'no\\.? ?1', 'number ?one', '#1', 'renowned', 'experts?', 'expertise', 'leading', 'famous', 'world[- ]class', 'unmatched', 'finest',
   'specialists?', 'speciality', 'specialty', 'multi-?speciality', 'multi-?specialist', 'super[- ]speciality', 'best among the rest',
   // cure / outcome / safety claims
-  'cures?', 'cured', 'curing', 'curative', 'guarantee[ds]?', 'permanent(?:ly)?', '100 ?%', 'root[- ]cause', 'no side[- ]effects?', 'side[- ]effect[- ]free',
-  'without side[- ]effects?', 'completely safe', 'safe(?:st)?', 'miracle', 'miraculous', 'magic(?:al)?', 'last hope',
+  'cures?', 'cured', 'curing', 'curative', 'curable', 'incurable', 'guarantee\\w*', 'miracles', 'benefit(?:s|ed|ing)?', 'permanent(?:ly)?', '100 ?%', 'root[- ]cause', 'no side[- ]effects?', 'side[- ]effect[- ]free',
+  'without (?:any )?side[- ]effects?', 'safe(?:ly|r)', '(?:most )?trusted', 'no need (?:of|for) (?:an? )?(?:surgery|operations?)', '(?:with)?in (?:just |only )?(?:a few|one|two|three|four|five|six|seven|eight|nine|ten|twelve) (?:days?|weeks?|months?)', 'remov(?:e|es|ed|al|ing)', 'natural(?:ly)?', 'avoid\\w* (?:an? )?(?:hysterectomy|surgery|operations?)', '\\d\\.\\d (?:on|at) (?:google|justdial)',
+  'इलाज', 'जाने-?माने', '(?:ऑपरेशन|आपरेशन|सर्जरी) से बच[\\p{L}\\p{M}]*', '(?:एक|दो|तीन|चार|पाँच|पांच|छह|सात|आठ|नौ|दस|कुछ ही) (?:दिन|दिनों|हफ़्ते|हफ्ते|हफ़्तों|हफ्तों|महीने|महीनों) में', 'completely safe', 'safe(?:st)?', 'miracle', 'miraculous', 'magic(?:al)?', 'last hope',
   '(?:govt|government|nch|ayush)[- ]approved', 'approved by',
+  'heal(?:s|ed|ing)?', 'lasting relief', 'get rid of', 'for good', 'assured', 'proven', '100 ?(?:percent|per cent)',
+  '(?:free from|zero) side[- ]effects?', 'well[- ]known', 'award[- ]winning', 'acclaimed', 'certified',
+  '(?:govt|government|nch|ayush)\\.?[- ]?(?:approved|recogni[sz]ed|certified|registered)',
+  // outcome, surgery and timeline claims (never next to a condition name, never anywhere)
+  'without (?:an? |any )?(?:surgery|operations?)', 'no (?:need for )?(?:surgery|operations?)', 'surgery[- ]free', 'avoids? (?:surgery|operations?)', 'non[- ]surgical',
+  'dissolv\\w*', 'shrink\\w*', 'shrunk(?:en)?', 'eliminat\\w*', 'eradicat\\w*', 'revers(?:e|es|ed|al|ing)', 'disappear\\w*', 'vanish\\w*', 'melts? away',
+  'forever', 'for ever', 'never (?:comes?|returns?) back', 'no recurrence', 'relief', 'painless', 'effective(?:ly|ness)?', 'success ?rates?', 'successful(?:ly)?',
+  '(?:quick|fast|rapid|instant|visible|sure|proven) (?:results?|recovery|relief|improvement)', '\\d+(?:\\.\\d+)? ?(?:%|percent|per cent)',
+  '(?:with)?in (?:just |only )?\\d+ ?(?:days?|weeks?|months?)', '\\d+[- ]days? (?:course|treatment|programme|program)',
   // Hindi
   'रामबाण', 'जड़ से', 'पक्का इलाज', 'स्थायी इलाज', 'स्थायी', 'गारंटी', 'सर्वश्रेष्ठ', 'बेस्ट', 'शर्तिया', 'चमत्कार', 'चमत्कारी', 'विशेषज्ञ', 'स्पेशलिस्ट',
-  'मल्टी ?स्पेशलिटी', 'नंबर ?1', 'नं\\. ?1', 'प्रसिद्ध', 'मशहूर', 'सबसे अच्छ[ाेी]', 'साइड ?इफ़ेक्ट', 'साइड ?इफेक्ट', 'दुष्प्रभाव', 'सुरक्षित', 'क्योर', 'अचूक'
+  'मल्टी ?स्पेशलिटी', 'नंबर ?1', 'नं\\. ?1', 'प्रसिद्ध', 'मशहूर', 'सबसे अच्छ[ाेी]', 'साइड ?इफ़ेक्ट', 'साइड ?इफेक्ट', 'दुष्प्रभाव', 'सुरक्षित', 'क्योर', 'अचूक',
+  'बेहतरीन', 'सर्वोत्तम', 'श्रेष्ठ', 'उत्कृष्ट', 'हमेशा के लिए', 'पूरी तरह ठीक', '(?:सौ|100) ?(?:प्रतिशत|फ़ीसदी|फीसदी)', 'नुकसान नहीं', 'नुक़सान नहीं',
+  'मान्यता ?प्राप्त', 'अनुमोदित', 'प्रमाणित',
+  'बिना (?:ऑपरेशन|आपरेशन|सर्जरी|चीर-?फाड़)', '(?:ऑपरेशन|आपरेशन|सर्जरी) (?:के बिना|की (?:ज़|ज)रूरत नहीं)', 'घुल[\\p{L}\\p{M}]*', 'गला (?:दे|देती|देता|देगी|देगा)[\\p{L}\\p{M}]*',
+  '(?:ख़|ख)त्म (?:कर|हो)[\\p{L}\\p{M}]*', 'छुटकारा', 'निजात', 'राहत', 'असरदार', 'कारगर', 'प्रभावी', '(?:तुरंत|जल्दी|फ़ौरन|फौरन) आराम', 'आराम मिल[\\p{L}\\p{M}]*',
+  'ठीक हो ?जा[\\p{L}\\p{M}]*', 'ठीक कर[\\p{L}\\p{M}]*', 'ठीक हो(?:ता|ती|ते|गा|गी|गे|ने|ना)', 'फ़ायद[\\p{L}\\p{M}]*', 'फायद[\\p{L}\\p{M}]*',
+  'लाभ[\\p{L}\\p{M}]*', 'सफल[\\p{L}\\p{M}]*', 'निश्चित (?:रूप से )?(?:लाभ|आराम|इलाज)', 'दोबारा नहीं', '\\d+ ?(?:प्रतिशत|फ़ीसदी|फीसदी)', '\\d+ ?(?:दिन|दिनों|हफ़्ते|हफ्ते|हफ़्तों|हफ्तों|महीने|महीनों) में'
 ]);
+// Hindi stems with any ending (गारंटीड, चमत्कारिक, विशेषज्ञता, सुप्रसिद्ध …): no word-boundary check on purpose.
+const BANNED_HI_STEMS = new RegExp('(?:' + ['गारंटी', 'चमत्कार', 'विशेषज्ञ', 'स्पेशल', 'प्रसिद्ध'].map(NFC).join('|') + ')[\\p{L}\\p{M}]*', 'giu');
 const BANNED_COMMERCE = termRx([
   'ratings?', 'rated', 'stars?', '★', '☆', '\\d(?:\\.\\d)? ?/ ?5', 'out of 5', 'testimonials?', 'patient reviews?', 'google reviews?', 'customer reviews?', '5[- ]star',
   'aggregaterating', '₹', 'rs\\.? ?\\d+', 'inr ?\\d+', 'fees?', 'prices?', 'pricing', 'costs?', 'discounts?', 'special offers?', 'offer price', 'limited offer',
   'free camp', 'free consultation', 'free check-?up', 'packages?', 'cashback',
-  'रेटिंग', 'स्टार', 'रिव्यू', 'फ़ीस', 'फीस', 'शुल्क', 'मुफ़्त', 'मुफ्त', 'फ्री', 'फ़्री', 'छूट', 'ऑफ़र', 'ऑफर', 'पैकेज', 'रुपये', 'रु\\.'
+  'charges?', '\\d+ ?/-', 'what our patients say', 'happy patients', 'satisfied patients', 'reviews? (?:from|by) (?:our )?patients',
+  'success stor(?:y|ies)', 'case stor(?:y|ies)', 'before (?:and|&|/) ?after',
+  'रेटिंग', 'स्टार', 'रिव्यू', 'फ़ीस', 'फीस', 'शुल्क', 'मुफ़्त', 'मुफ्त', 'फ्री', 'फ़्री', 'छूट', 'ऑफ़र', 'ऑफर', 'पैकेज', 'रुपये', 'रुपए', 'रु\\.', 'चार्ज',
+  'मरीज़ों की राय', 'मरीजों की राय'
 ]);
+// Drugs and Magic Remedies (Objectionable Advertisements) Act 1954: section 3 and the Schedule (diseases and
+// conditions that may not be advertised), in plain English and Hindi. Banned in every field; the only exception is
+// the family-approved names in CONDITION_ALLOW below.
+const BANNED_DMR = termRx([
+  'uter(?:us|ine)', 'wombs?', 'ovar(?:y|ies|ian)', 'menstrua\\w*', 'menses', 'irregular periods?', 'periods? (?:problems?|pains?|disorders?)', 'menopaus\\w*',
+  'leucorrh?oea', 'white discharge', 'female (?:complaints?|problems?|diseases?|disorders?)', 'gyn(?:a)?ecolog\\w*', 'breast\\w*', 'fibroid\\w*', 'fibroadenom\\w*',
+  'cyst\\w*', 'lumps?', 'alopeci\\w*', 'pcos', 'pcod', 'conception', 'contracepti\\w*', 'miscarriages?', 'abortions?', 'pregnan\\w*', 'infertil\\w*', 'sterility', 'foetal sex', 'fetal sex',
+  'sex(?:ual(?:ly)?)?', 'impoten\\w*', 'premature ejaculation', 'spermatorrh?oea', 'libido', 'virility', 'stamina', 'vigou?r',
+  'bald(?:ness)?', 'hair ?fall', 'hair loss', 'hair (?:re)?growth', 'gr[ae]y(?:ing)? hair', 'premature greying', 'white hair', 'colou?r of (?:the )?(?:skin|hair)',
+  'fair(?:ness|er)? skin', 'skin (?:whitening|lightening)', 'leucoderma', 'leukoderma', 'vitiligo', 'white patch(?:es)?',
+  'height', 'memory', 'brain', 'intelligence', 'appendicitis', 'arteriosclerosis', 'blindness', 'bronchitis', 'cancers?', 'cataracts?', 'congenital', 'deafness',
+  'diabetes', 'diabetic', 'dropsy', 'epilepsy', 'fits', 'fevers?', 'gangrene', 'genetic (?:disorders?|diseases?)', 'glaucoma', 'goitre', 'goiter', 'hernia',
+  'blood pressure', 'hypertension', 'hydrocele', 'hysteria', 'insanity', 'jaundice', 'hepatitis', 'liver', 'leuka?emia', 'lupus', 'obesity', 'paralysis',
+  'parkinson\\w*', 'piles', 'fistula\\w*', 'rejuvenat\\w*', 'premature age?ing', 'rheumati\\w*', 'heart', 'spondyl\\w*', 'stammer\\w*', 'stones?',
+  'varicose', 'prostat\\w*', 'nervous (?:system|disorders?)', 'tumou?rs?',
+  'गर्भ[\\p{L}\\p{M}]*', 'बच्चेदानी', 'बच्चादानी', 'अंडाशय', 'अण्डाशय', 'ओवरी', 'माहवारी', 'मासिक(?: धर्म)?', 'पीरियड्?स?', 'रजोनिवृत्ति', 'ल्यूकोरिया',
+  'श्वेत प्रदर', 'प्रदर', 'सफ़ेद पानी', 'सफेद पानी', 'स्त्री[- ]?रोग\\p{L}*', 'महिला रोग\\p{L}*', 'गुप्त रोग\\p{L}*', 'स्तन', 'ब्रेस्ट', 'रसौली',
+  // फ़? = फ with an optional nukta (फ / फ़), whichever way it was typed (NFC splits फ़ into फ + nukta)
+  'फ़?ाइब्रॉ[इय]ड\\p{L}*', 'फ़?ाइब्रो(?:इ|य)ड\\p{L}*', 'फ़?ाइब्रोएडिनोमा', 'यूट्रस', 'यूटेरस', 'ओवेरियन', 'पीसीओडी', 'पीसीओएस',
+  'हेयर ?फ़?ॉल', 'बाल(?:ों)? (?:का |के )?(?:गिर|झड़)[\\p{L}\\p{M}]*', 'सिस्ट', 'गाँठ', 'गांठ', 'बाँझपन', 'बांझपन', 'नपुंसकता', 'यौन', 'सेक्स', 'मर्दाना', 'शीघ्रपतन', 'स्वप्नदोष',
+  'गंज[\\p{L}\\p{M}]*', 'बाल झड़[\\p{L}\\p{M}]*', 'बालों (?:का|के) झड़[\\p{L}\\p{M}]*', 'सफ़ेद बाल', 'सफेद बाल', 'बाल उगा[\\p{L}\\p{M}]*', 'गोरा(?:पन)?',
+  'सफ़ेद दाग', 'सफेद दाग', 'ल्यूकोडर्मा', 'लंबाई', 'लम्बाई', 'याददाश्त', 'दिमाग़?', 'मिर्गी', 'लकवा', 'बवासीर', 'भगंदर', 'पथरी', 'कैंसर', 'ट्यूमर',
+  'मधुमेह', 'डायबिटीज़?', 'शुगर', 'ब्लड ?प्रेशर', 'बीपी', 'मोटापा', 'घेंघा', 'पीलिया', 'हेपेटाइटिस', 'लिवर', 'लीवर', 'मोतियाबिंद', 'बहरापन', 'अंधापन',
+  'हर्निया', 'हाइड्रोसील', 'हिस्टीरिया', 'पागलपन', 'प्रोस्टेट', 'वैरिकोज़?', 'बुखार', 'हृदय', 'दिल की बीमारी'
+]);
+// Other condition names (not on the schedule, but a list of diseases still reads as advertising).
 const BANNED_CONDITIONS = termRx([
-  'diabetes', 'diabetic', 'obesity', 'weight loss', 'blood pressure', 'hypertension', 'thyroid', 'goitre', 'goiter', 'kidney stones?', 'gall ?stones?', 'pcos', 'pcod',
-  'infertility', 'sterility', 'impotence', 'sexual', 'arthritis', 'rheumatism', 'rheumatic', 'gout', 'leucoderma', 'leukoderma', 'vitiligo', 'epilepsy', 'paralysis',
-  'cancer', 'tumou?rs?', 'prostate', 'piles', 'ha?emorrhoids', 'asthma', 'migraine', 'psoriasis', 'eczema', 'acne', 'allerg(?:y|ies|ic)', 'sinusitis', 'hair ?fall',
-  'dandruff', 'ibs', 'acidity', 'autism', 'adhd', 'depression', 'anxiety', 'insomnia', 'cataract', 'glaucoma', 'deafness', 'fevers?',
-  'मधुमेह', 'डायबिटीज़?', 'शुगर', 'मोटापा', 'ब्लड ?प्रेशर', 'बीपी', 'थायरॉइड', 'थायराइड', 'घेंघा', 'पथरी', 'बवासीर', 'कैंसर', 'ट्यूमर', 'गठिया', 'सफ़ेद दाग', 'सफेद दाग',
-  'ल्यूकोडर्मा', 'मिर्गी', 'लकवा', 'बाँझपन', 'बांझपन', 'नपुंसकता', 'यौन', 'प्रोस्टेट', 'दमा', 'अस्थमा', 'माइग्रेन', 'सोरायसिस', 'एक्ज़िमा', 'एक्जिमा', 'मुँहासे', 'मुंहासे',
-  'एलर्जी', 'साइनस', 'बाल झड़ना', 'रूसी', 'एसिडिटी', 'बुखार'
+  'weight loss', 'thyroid', 'kidney stones?', 'gall ?stones?', 'arthrit\\w*', 'gout', 'cancer', 'asthma\\w*', 'migrain\\w*', 'psoria\\w*', 'eczem\\w*', 'acne', 'dermat\\w*',
+  'pimpl\\w*', 'allerg\\w*', 'sinus(?:itis)?', 'dandruff', 'seborrh\\w*', 'thyroid\\w*', 'fung(?:us|al|i)', 'ringworm', 'itch\\w*', 'warts?', 'urticaria',
+  'ibs', 'acidity', 'autism', 'adhd', 'depression', 'anxiety', 'insomnia', 'joint pains?', 'skin (?:problems?|diseases?|disorders?)',
+  'eye (?:problems?|diseases?)', 'kidneys?', 'tuberculosis', 'tb', 'stomach', 'nerv(?:e|es|ous)', 'ha?emorrhoids',
+  'थायरॉइड', 'थायराइड', 'गठिया', 'दमा', 'अस्थमा', 'माइग्रेन', 'सोरायसिस', 'एक्ज़िमा', 'एक्जिमा', 'मुँहासे', 'मुंहासे', 'सेबोरिया', 'फंगल', 'फंगस', 'दाद',
+  'खुजली', 'एलर्जी', 'साइनस', 'एक्ने', 'पिंपल्?स?', 'फुंस[\\p{L}\\p{M}]*', 'डैंड्रफ', 'सोराइसिस', 'सोरियासिस', 'एग्ज़िमा', 'एग्जिमा', 'थायरॉयड',
+  'स्किन (?:की )?(?:प्रॉब्लम|समस्या|बीमारी)[\\p{L}\\p{M}]*', 'त्वचा (?:की )?(?:समस्या|बीमारी|रोग)[\\p{L}\\p{M}]*', 'रूसी', 'एसिडिटी', 'जोड़ों', 'चर्म रोग(?:ों)?', 'त्वचा रोग(?:ों)?', 'आँख(?:ें|ों)?', 'आंख(?:ें|ों)?', 'किडनी', 'गुर्दे', 'टीबी'
 ]);
+// The ONLY places where condition names may appear: the two "Who we see" cells the family approved on 2026-12-14
+// (content/site.json → _decisions), keyed by cell id and field, with the exact names allowed in each. Everything
+// else in those fields is still linted: claim words stay banned there too, and any other condition name fails.
+const CONDITION_ALLOW = {
+  'women.text': {
+    en: ['uterine fibroids', 'ovarian cysts', 'irregular menstruation', 'breast fibroadenoma'],
+    hi: ['गर्भाशय में फ़ाइब्रॉइड \\(रसौली\\)', 'ओवरी \\(अंडाशय\\) में सिस्ट', 'अनियमित माहवारी', 'स्तन (?:का|के) फ़ाइब्रोएडिनोमा']
+  },
+  'women.note': { en: ['gynaecologist', 'breast lump'], hi: ['स्त्री-रोग डॉक्टर \\(गायनेकोलॉजिस्ट\\)', 'स्तन में कोई नई गाँठ'] },
+  'skin.text': {
+    en: ['acne', 'eczema', 'psoriasis', 'seborrhoea', 'nail fungus', 'hair fall'],
+    hi: ['मुँहासे', 'एक्ज़िमा', 'सोरायसिस', 'सेबोरिया', 'नाखूनों (?:का|के) फ़ंगल संक्रमण', 'बालों (?:का|के) झड़(?:ना|ने)']
+  }
+};
+const CONDITION_FRAME = {
+  'women.text': { en: /^Consultations for ◇(?:, ◇)* and ◇\.$/u, hi: /^◇(?:, ◇)* और ◇ के लिए परामर्श।$/u },
+  'skin.text': { en: /^Consultations for ◇(?:, ◇)* and ◇\.$/u, hi: /^◇(?:, ◇)* और ◇ के लिए परामर्श।$/u },
+  'women.note': { en: /^Please keep up regular check-ups with your ◇; have any new ◇ examined promptly\.$/u, hi: /^कृपया अपनी ◇ से नियमित जाँच कराती रहें; ◇ महसूस हो तो उसकी तुरंत जाँच कराएँ।$/u }
+};
+const allowRx = (key, langs = ['en', 'hi']) => termRx(langs.flatMap((l) => CONDITION_ALLOW[key][l]));
+// Approved names are blanked out (only in their own field) before the normal scan runs.
+const maskAllowed = (key, text, langs) => NFC(text).replace(allowRx(key, langs), '◇');
+// "en.scope.cells[1].text" → "women.text" (the allow-list key), else null.
+function allowKey(p) {
+  const m = /^(en|hi)\.scope\.cells\[(\d+)\]\.(\w+)$/.exec(p);
+  if (!m) return null;
+  const id = site[m[1]].scope.cells[+m[2]].id;
+  const key = `${id}.${m[3]}`;
+  return CONDITION_ALLOW[key] ? key : null;
+}
 const RULES = [
   ['banned claim', BANNED_CLAIMS],
+  ['banned claim', BANNED_HI_STEMS],
   ['rating/review/price', BANNED_COMMERCE],
+  ['Drugs & Magic Remedies schedule term', BANNED_DMR],
   ['condition name', BANNED_CONDITIONS]
 ];
-const HARDCODED_TIME = [/(?<![\p{L}\p{N}])\d{1,2}(?::\d{2})? ?(?:am|pm|a\.m\.|p\.m\.)(?![\p{L}])/iu, /(?:सुबह|दोपहर|शाम|रात) ?\d{1,2}/u, /\d{1,2} ?बजे/u];
+const HARDCODED_TIME = [
+  /(?<![\p{L}\p{N}])\d{1,2}(?::\d{2})? ?(?:am|pm|a\.m\.|p\.m\.)(?![\p{L}])/iu, /(?:सुबह|दोपहर|शाम|रात) ?\d{1,2}/u, /\d{1,2} ?बजे/u,
+  /(?<!\d)(?:[01]?\d|2[0-3]):[0-5]\d(?!\d)/, // 24-hour clock: "15:00"
+  /(?<![\p{L}\p{N}])\d{1,2} ?(?:in the (?:morning|afternoon|evening)|at night|o'?clock|noon)/iu
+];
 const PHONE_RX = /(?<![\d])(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?![\d])/g;
 const digits = (s) => String(s).replace(/\D/g, '');
 
-const EXCLUDED_TOP = new Set(['quote', '_sources', '_about', '_review']);
+const EXCLUDED_TOP = new Set(['_sources', '_about', '_review']);
+// The ONLY allow-listed copy: the words of the attributed Hahnemann quotation (its author / work lines are linted).
+const QUOTE_TEXT = /^quote\.(?:en|hi)\.(?:text|fullText)$/;
 function collectStrings(node, p, out) {
   if (typeof node === 'string') out.push({ path: p, value: node });
   else if (Array.isArray(node)) node.forEach((v, i) => collectStrings(v, `${p}[${i}]`, out));
@@ -86,11 +171,44 @@ function scanText(where, text) {
     while ((m = rx.exec(t))) err(`${label} "${m[0]}" in ${where}: …${t.slice(Math.max(0, m.index - 40), m.index + m[0].length + 40).replace(/\s+/g, ' ')}…`);
   }
 }
+// Organon of Medicine §2, Boericke's translation (6th ed.), word for word. The Hindi rendering is pinned by a hash:
+// after the family approves a change to quote.hi.fullText, put the new hash (printed in the error) here.
+const BOERICKE_S2 = 'The highest ideal of cure is rapid, gentle and permanent restoration of the health, or removal and annihilation of the disease in its whole extent, in the shortest, most reliable, and most harmless way, on easily comprehensible principles.';
+const QUOTE_HI_SHA = '7d09b059';
+function lintQuote() {
+  const q = site.quote, hash = (s) => crypto.createHash('sha1').update(s).digest('hex').slice(0, 8);
+  if (q.en.fullText !== BOERICKE_S2) err('quote.en.fullText must match Boericke’s translation of Organon §2 word for word');
+  for (const l of ['en', 'hi']) if (!q[l].fullText.startsWith(q[l].text.replace(/…$/, ''))) err(`quote.${l}.text must be the opening words of quote.${l}.fullText`);
+  if (hash(q.hi.fullText) !== QUOTE_HI_SHA) err(`quote.hi.fullText changed (hash ${hash(q.hi.fullText)}): the quotation bypasses the content rules, so a new Hindi text needs the family's approval and a new QUOTE_HI_SHA in build.mjs`);
+}
+const faqAnswer = (lang, id) => ((site[lang].faq.items.find((f) => f.id === id) || {}).a || '');
 const get = (obj, p) => p.split('.').reduce((o, k) => (o == null ? o : o[k]), obj);
 
 function lintContent() {
+  lintQuote();
   const strings = collectStrings(site, '', []);
-  for (const s of strings) scanText(`content ${s.path}`, s.value);
+  for (const s of strings) {
+    if (QUOTE_TEXT.test(s.path)) continue;
+    const key = allowKey(s.path);
+    scanText(`content ${s.path}`, key ? maskAllowed(key, s.value, [s.path.slice(0, 2)]) : s.value);
+  }
+  // The approved condition cells: both languages, neutral "consultations for …" wording, the safety line, no stale names.
+  for (const lang of ['en', 'hi']) {
+    const cells = site[lang].scope.cells;
+    const ids = cells.map((c) => c.id);
+    if (new Set(ids).size !== ids.length || ids.some((id) => !id)) err(`${lang}.scope.cells: every cell needs a unique id`);
+    if (ids.join() !== site.en.scope.cells.map((c) => c.id).join()) err(`${lang}.scope.cells: the cell ids must match en.scope.cells (same cells, same order)`);
+    for (const key of Object.keys(CONDITION_ALLOW)) {
+      const [id, field] = key.split('.');
+      const v = (cells.find((c) => c.id === id) || {})[field];
+      if (!v) { err(`${lang}.scope.cells (id "${id}") needs a "${field}" — it is on the condition allow-list`); continue; }
+      for (const t of CONDITION_ALLOW[key][lang]) if (!termRx([t]).test(NFC(v))) warn(`allow-list name "${t}" is no longer used in ${lang} ${key} — remove it from CONDITION_ALLOW in build.mjs`);
+      if (field === 'text' && !(lang === 'en' ? /^Consultations for /.test(v) : /के लिए परामर्श।$/.test(v))) err(`${lang} ${key} must keep the neutral wording ("Consultations for …" / "… के लिए परामर्श।")`);
+      if (CONDITION_FRAME[key] && !CONDITION_FRAME[key][lang].test(maskAllowed(key, v, [lang]))) err(`${lang} ${key}: only the approved names in the approved wording may stand here (◇ = a CONDITION_ALLOW name) — got "${maskAllowed(key, v, [lang])}"`);
+    }
+    const note = (cells.find((c) => c.id === 'women') || {}).note || '';
+    if (!(lang === 'en' ? /gynaecologist/.test(note) && /breast lump/.test(note) : /स्त्री-रोग/.test(note) && /गाँठ/.test(note))) err(`${lang} women.note must keep the patient-safety line (regular gynaecologist check-ups; any new breast lump examined promptly)`);
+  }
 
   // Required facts.
   const required = [
@@ -101,14 +219,15 @@ function lintContent() {
     'clinic.landmark.hi', 'clinic.geo.lat', 'clinic.geo.lng', 'links.whatsapp', 'links.directions', 'links.mapsListing', 'links.mapEmbed', 'links.justdial',
     'quote.en.text', 'quote.en.fullText', 'quote.en.author', 'quote.en.work', 'quote.hi.text', 'quote.hi.fullText', 'quote.hi.author', 'quote.hi.work',
     'en.whatsappMessage', 'hi.whatsappMessage', 'en.footer.disclaimer', 'hi.footer.disclaimer', 'en.footer.privacy', 'hi.footer.privacy',
-    'en.visit.appointmentsNote', 'hi.visit.appointmentsNote'
+    'en.visit.hoursHeading', 'hi.visit.hoursHeading'
   ];
   for (const p of required) {
     const v = get(site, p);
     if (v === undefined || v === null || String(v).trim() === '') err(`missing required fact: ${p}`);
   }
-  if (!/emergenc/i.test(site.en.visit.appointmentsNote || '')) err('en.visit.appointmentsNote must mention emergencies');
-  if (!/आपात/.test(site.hi.visit.appointmentsNote || '')) err('hi.visit.appointmentsNote must mention emergencies (आपात स्थिति)');
+  // WhatsApp is for appointments only, with the emergency line: kept once, in the FAQ answer with id "whatsapp".
+  if (!/emergenc/i.test(faqAnswer('en', 'whatsapp'))) err('en.faq.items (id "whatsapp") must say that WhatsApp is for appointments and mention emergencies');
+  if (!/आपात/.test(faqAnswer('hi', 'whatsapp'))) err('hi.faq.items (id "whatsapp") must mention emergencies (आपात स्थिति)');
 
   // Phone consistency.
   const ph = site.clinic.phone;
@@ -144,8 +263,8 @@ function lintContent() {
   }
   if (!H.WEEK_ORDER.some((d) => (hrs.weekly[d] || []).length)) err('hours.weekly: the clinic is never open');
   for (const s of strings) {
-    if (/^(en|hi)\.time\./.test(s.path)) continue;
-    for (const rx of HARDCODED_TIME) if (rx.test(s.value)) err(`hard-coded clock time in ${s.path} ("${s.value}") — hours must come only from hours.weekly (use {sundayHours}-style templates)`);
+    if (/^(?:(?:en|hi)\.time|hours)\./.test(s.path)) continue;
+    for (const rx of HARDCODED_TIME) if (rx.test(s.value)) err(`hard-coded clock time in ${s.path} ("${s.value}") — clock times come only from hours.weekly (they are printed once, in the Visit hours table)`);
   }
   const sundayEvening = (hrs.weekly.sun || []).some(([a]) => H.toMin(a) >= 16 * 60);
   const claimsSunClosedEvening = strings.some((s) => /closed on sunday evenings?/i.test(s.value) || /रविवार शाम को क्लीनिक बंद/.test(s.value));
@@ -161,6 +280,8 @@ function lintContent() {
   for (const k of ke) if (!kh.has(k)) err(`hi is missing key ${k}`);
   for (const k of kh) if (!ke.has(k)) err(`en is missing key ${k}`);
   if (site.hours.confirmedByFamily !== true) warn('hours.confirmedByFamily is false — confirm the clinic hours with the family before launch');
+  const gsv = siteVerification(site);
+  if (gsv && !/^[\w-]{10,100}$/.test(gsv)) err('site.googleSiteVerification does not look like a Search Console code: paste only the text inside content="…" (for example AbC123xyz)');
   if (!site.clinic.registration?.number) warn('clinic.registration.number is empty — the "Regd. No." footer line is hidden until it is filled');
 }
 
@@ -217,12 +338,14 @@ function buildArt() {
 }
 
 const FONT_LATIN = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=DM+Sans:opsz,wght@9..40,400;9..40,600&display=swap';
-const FONT_HI = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Mukta:wght@400;600&family=Tiro+Devanagari+Hindi&display=swap';
-function fontsFor(page) {
-  if (page === 'hi') return [FONT_HI];
-  const subset = (family, text) => `https://fonts.googleapis.com/css2?family=${family}&display=swap&text=${encodeURIComponent([...new Set([...text])].join(''))}`;
+const FONT_HI = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Mukta:wght@400;600&display=swap';
+const subset = (family, text) => `https://fonts.googleapis.com/css2?family=${family}&display=swap&text=${encodeURIComponent([...new Set([...text])].filter((c) => c >= ' ').sort().join(''))}`;
+// pageChars: every character of the rendered Hindi page (its text, the live-status templates in the page config …).
+// Mukta carries the body text and stays whole; Tiro Devanagari Hindi (headings, quote, ledger, wordmark) is subset.
+function fontsFor(page, pageChars = '') {
+  if (page === 'hi') return [FONT_HI, subset('Tiro+Devanagari+Hindi', pageChars)];
   // The English page shows a few Devanagari words (wordmark, language switch): load only those glyphs.
-  const deva = site.clinic.name.hi + site.en.lang.other + site.en.lang.otherFull;
+  const deva = site.clinic.name.hi + site.en.lang.other + site.en.lang.switchLabel;
   if (page === '404') { const N = site.hi.notFound; return [FONT_LATIN, subset('Tiro+Devanagari+Hindi', deva + N.title), subset('Mukta:wght@400;600', N.text + N.back)]; }
   return [FONT_LATIN, subset('Tiro+Devanagari+Hindi', deva)];
 }
@@ -237,7 +360,7 @@ function jsonLd(lang) {
     '@graph': [
       {
         '@type': 'MedicalClinic', '@id': abs('/#clinic'), name: C.name[lang], alternateName: [...new Set([C.name[other], ...((C.alternateNames && C.alternateNames.en) || []), ...((C.alternateNames && C.alternateNames.hi) || [])])].filter((n) => n !== C.name[lang]), description: L.meta.jsonLdDescription,
-        url: abs(site.site.paths[lang]), telephone: C.phone.e164, image: abs(`/assets/og/og-${lang}.jpg`), logo: abs('/assets/brand/icon-512.png'),
+        url: abs(site.site.paths[site.site.defaultLang]), telephone: C.phone.e164, image: abs(`/assets/og/og-${lang}.jpg`), logo: abs('/assets/brand/icon-512.png'),
         address: { '@type': 'PostalAddress', streetAddress: C.address.streetAddress, addressLocality: C.address.addressLocality, addressRegion: C.address.addressRegion, postalCode: C.address.postalCode, addressCountry: C.address.addressCountry },
         geo: { '@type': 'GeoCoordinates', latitude: C.geo.lat, longitude: C.geo.lng },
         hasMap: K.mapsListing, sameAs: [K.mapsListing, K.justdial], openingHoursSpecification: spec,
@@ -245,7 +368,7 @@ function jsonLd(lang) {
         employee: { '@id': abs('/#doctor') }
       },
       {
-        '@type': 'Person', '@id': abs('/#doctor'), name: C.doctor[lang], alternateName: C.doctor[other], honorificPrefix: 'Dr.',
+        '@type': 'Person', '@id': abs('/#doctor'), name: C.doctor[lang].replace(/^(?:Dr\.|डॉ\.)\s*/u, ''), alternateName: [C.doctor.en, C.doctor.hi], honorificPrefix: lang === 'hi' ? 'डॉ.' : 'Dr.',
         givenName: C.doctorGivenName, familyName: C.doctorFamilyName, jobTitle: C.role[lang], description: `${C.qualifications[lang]} · ${C.role[lang]}`,
         hasCredential: C.qualificationList.map((q) => ({ '@type': 'EducationalOccupationalCredential', credentialCategory: 'degree', name: `${q.code[lang]} — ${q.gloss[lang]}` })),
         image: abs('/assets/img/doctor-square-640.jpg'), worksFor: { '@id': abs('/#clinic') }
@@ -260,7 +383,7 @@ function vcard() {
   const e = (s) => String(s).replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
   const hours = H.groupWeek(site.hours.weekly).map((r) => `${L.days.short[r.days[0]]}${r.days.length > 1 ? '–' + L.days.short[r.days[r.days.length - 1]] : ''} ${H.fmtSessions(r.sessions, T)}`).join('; ');
   // English first (older phones may mis-read the Hindi), the Hindi name last.
-  const note = `${C.doctor.en}, ${C.qualifications.en}. ${L.footer.hoursHeading}: ${hours}. ${L.status.holidayNote} ${L.actions.whatsapp}: ${site.links.whatsapp} · ${C.phone.display}. ${C.landmark.en}. ${L.visit.appointmentsNote} — ${C.name.hi}`;
+  const note = `${C.doctor.en}, ${C.qualifications.en}. ${L.visit.hoursHeading}: ${hours}. ${L.status.holidayNote} ${L.actions.whatsapp}: ${site.links.whatsapp} · ${C.phone.display}. ${C.landmark.en}. ${faqAnswer('en', 'whatsapp')} — ${C.name.hi}`;
   scanText('vCard NOTE', note);
   const lines = [
     'BEGIN:VCARD', 'VERSION:3.0',
@@ -285,10 +408,15 @@ function vcard() {
 }
 
 // ───────────────────────────── 3. OUTPUT CHECKS ─────────────────────────────
+const decode = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 function visibleText(html) {
   const attrs = [...html.matchAll(/\s(?:aria-label|alt|title|content)="([^"]*)"/g)].map((m) => m[1]);
   const text = html
     .replace(/<!--lint:quote-->[\s\S]*?<!--\/lint:quote-->/g, ' ')
+    .replace(/<!--lint:allow=([\w-]+\.\w+)-->([\s\S]*?)<!--\/lint:allow-->/g, (m, key, inner) => {
+      if (!CONDITION_ALLOW[key]) return inner; // not on the allow-list: scanned like any other text
+      return ' ' + maskAllowed(key, decode(inner.replace(/<[^>]+>/g, ' ')).replace(/[<>&]/g, ' ')) + ' ';
+    })
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, ' ').replace(/<style\b[^>]*>[\s\S]*?<\/style>/g, ' ')
     .replace(/<[^>]+>/g, ' ');
   return (text + ' ' + attrs.join(' ')).replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
@@ -318,6 +446,31 @@ function checkPage(rel, html, { rootAbsolute = false } = {}) {
     if (!exists) err(`${rel}: broken local reference ${r0}`);
   }
   for (const m of html.matchAll(/\sid="([^"]+)"/g)) if ((html.match(new RegExp(`\\sid="${m[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`, 'g')) || []).length > 1) { err(`${rel}: duplicate id "${m[1]}"`); break; }
+}
+
+// The doctor's rule (2026-12-14, see _decisions): each piece of information appears exactly once on a page.
+// Action buttons may repeat; this counts the printed text only (no scripts, icons, map sketch or screen-reader text).
+function bodyText(html) {
+  const body = (html.match(/<body[^>]*>([\s\S]*)<\/body>/) || [, ''])[1];
+  return decode(body.replace(/<script\b[\s\S]*?<\/script>/g, ' ').replace(/<noscript\b[\s\S]*?<\/noscript>/g, ' ')
+    .replace(/<svg\b[\s\S]*?<\/svg>/g, ' ').replace(/<span class="sr">[^<]*<\/span>/g, ' ').replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ');
+}
+function checkOnce(rel, lang, html) {
+  const C = site.clinic, L = site[lang];
+  const text = NFC(bodyText(html));
+  const count = (v) => text.split(NFC(v)).length - 1;
+  const once = [
+    ...C.qualificationList.map((q) => q.code[lang]), // the credentials ledger in the doctor section
+    L.doctor.experienceValue,
+    ...new Set(H.WEEK_ORDER.flatMap((d) => site.hours.weekly[d]).map((r) => H.fmtRange(r, L.time))), // the Visit hours table
+    C.address[lang].lines[0], C.address.postalCode // the full address in Visit (the footer has a compact line)
+  ];
+  for (const v of once) if (count(v) !== 1) err(`${rel}: "${v}" is printed ${count(v)} times — each piece of information must appear exactly once (content/site.json → _decisions)`);
+  const years = (text.match(new RegExp(`(?<!\\d)${C.experienceYears}\\s*\\+?\\s*(?:years?|वर्ष|साल)|two decades|दो दशक`, 'giu')) || []).length;
+  const loose = [[/B\.?\s?H\.?\s?M\.?\s?S(?![A-Za-z])|बी\.?\s?एच\.?\s?एम\.?\s?एस/gu, 'the BHMS degree'], [/M\.?\s?D\.?\s*\((?:Hom)|एम\.?\s?डी\.?\s*\(होम्यो/gu, 'the MD (Hom) degree'], [new RegExp(NFC(C.address[lang].lines[0].split(', ').pop()), 'gu'), 'the landmark'], [/emergenc|आपात/giu, 'the emergency line'], ...H.WEEK_ORDER.map((d) => [new RegExp(NFC(L.days[d]), 'gu'), `the day name ${L.days[d]}`])];
+  for (const [rx, label] of loose) { const n = (text.match(rx) || []).length; if (n > 1) err(`${rel}: ${label} is printed ${n} times — keep it in one place (content/site.json → _decisions)`); }
+  if (years !== 1) err(`${rel}: the years in practice are printed ${years} times — keep them only in the doctor's credentials`);
 }
 
 // ───────────────────────────── 4. BUILD ─────────────────────────────
@@ -350,9 +503,13 @@ const art = buildArt();
 const year = new Date().getUTCFullYear();
 for (const lang of site.site.languages) {
   const rel = lang === site.site.defaultLang ? 'index.html' : `${lang}/index.html`;
-  const html = renderPage({ site, lang, art, H, year, assets, fonts: fontsFor(lang), jsonLd: jsonLd(lang) });
+  const ctx = { site, lang, art, H, year, assets, fonts: fontsFor(lang), jsonLd: jsonLd(lang), allowFields: new Set(Object.keys(CONDITION_ALLOW)) };
+  // Hindi: a first render tells which characters the page uses, for the Tiro font subset.
+  if (lang === 'hi') ctx.fonts = fontsFor(lang, renderPage({ ...ctx, fonts: [] }));
+  const html = renderPage(ctx);
   write(rel, html);
   pages[rel] = html;
+  checkOnce(rel, lang, html);
 }
 const nf = render404({ site, assets, fonts: fontsFor('404'), art });
 write('404.html', nf);

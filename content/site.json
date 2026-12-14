@@ -1,14 +1,23 @@
 {
   "_about": "Single source of truth for the Dr. Sharad Homoeo Clinic website. Edit facts, hours and copy here, then run `node build.mjs`. Keys under \"en\" and \"hi\" must stay identical, except hero.headline (accent position) and time (each language has its own clock format).",
+  "_decisions": [
+    "2026-12-14 · Spelling: the clinic is “Dr. Sharad Homoeo Clinic” (डॉ. शरद होम्यो क्लीनिक). The Google and Justdial links keep their old “Homeo” spelling and clinic.alternateNames lists the old names, on purpose, so that search engines connect the site with those listings.",
+    "2026-12-14 · Fees: consultation fees stay off the website.",
+    "2026-12-14 · Search indexing: ON (site.indexing = true).",
+    "2026-12-14 · Hours confirmed by Dr. Dwivedi: Monday–Saturday 11:00–15:00 and 18:30–22:00; Sunday 11:30–15:00 (one shift). hours.confirmedByFamily = true.",
+    "2026-12-14 · Conditions: “Who we see” names Women’s health (uterine fibroids, ovarian cysts, irregular menstruation, breast fibroadenoma) and Skin and hair (acne, eczema, psoriasis, seborrhoea, nail fungus, hair fall), in neutral “consultations for …” wording with a patient-safety line. Decided after the family was told that the women’s conditions are on the Drugs and Magic Remedies (Objectionable Advertisements) Act 1954 schedule and that the NCH circular of January 2026 targets such advertising; the doctor accepts that risk. build.mjs allows these names only in those two cells.",
+    "2026-12-14 · De-duplication (the doctor’s request): each piece of information appears once. Qualifications and years in practice only in the doctor’s credentials; hours only in the Visit hours table (plus one live open/closed line); the full address only in Visit, with one compact line in the footer; the phone number as text only in the footer and on the Call buttons. build.mjs checks this."
+  ],
   "_review": [
-    "Family to confirm: clinic hours (taken from the Google listing, updated by phone around Oct 2026).",
-    "Family to confirm: the doctor's bio wording (en.doctor / hi.doctor).",
-    "Family to confirm: FAQ statements that consultations take place at the clinic and that children should come with a parent or guardian.",
-    "Family to provide: registration number and the exact name of the registering board (clinic.registration) — the footer line appears only when filled."
+    "Family to confirm: the doctor’s bio wording (en.doctor / hi.doctor).",
+    "Family to confirm: that consultations take place at the clinic (FAQ) and that children should come with a parent or guardian (Who we see).",
+    "Family to provide: registration number and the exact name of the registering board (clinic.registration) — the footer line appears only when filled.",
+    "Family to update the hours on the Google Business Profile to the confirmed hours (Google still shows the older ones).",
+    "Family to confirm: patients can come without an appointment during clinic hours (FAQ “Do I need an appointment?”). If not, the answer becomes: “Please send a WhatsApp message or call to book a time before you come.”"
   ],
   "_sources": {
     "hahnemannQuote": "Samuel Hahnemann, Organon of Medicine, 6th edition, §2, translated by William Boericke (1922): https://archive.org/details/organon-of-medicine-6th-edition-completed-1842-german-edition-published-1921-eng",
-    "hours": "Google Business Profile of Dr. Sharad Homoeo Clinic (owner-managed; 'updated by phone call' ~Oct 2026)",
+    "hours": "Confirmed by Dr. Sharad Shyam Dwivedi on 2026-12-14 (earlier source: the Google Business Profile, which still shows the older hours).",
     "address": "Google Business Profile + Justdial listing + clinic signboards",
     "phone": "Confirmed by the family; also on Google and both signboards",
     "qualifications": "Confirmed by the family (BHMS, MD (Hom))"
@@ -31,7 +40,7 @@
     },
     "vcardFile": "dr-sharad-homoeo-clinic.vcf",
     "googleSiteVerification": "",
-    "_indexingNote": "Indexing switched ON by the family on 2026-12-14 to test on GitHub Pages. Paste the Google Search Console HTML-tag code into googleSiteVerification to verify ownership."
+    "_indexingNote": "Indexing switched ON by the family on 2026-12-14 to test on GitHub Pages. The Search Console verification file in src/root/ is published with the site (HTML-file method). To use the HTML-tag method instead, paste only the code from that tag, the text inside content=\"…\" (for example AbC123xyz), into googleSiteVerification, not the whole <meta> tag."
   },
   "clinic": {
     "name": {
@@ -94,8 +103,8 @@
       "whatsapp": "919415632347"
     },
     "address": {
-      "streetAddress": "7A, Beli Road, Jagram Chauraha",
-      "addressLocality": "New Katra, Prayagraj",
+      "streetAddress": "7A, Beli Road, Jagram Chauraha, New Katra",
+      "addressLocality": "Prayagraj",
       "addressRegion": "Uttar Pradesh",
       "postalCode": "211002",
       "addressCountry": "IN",
@@ -106,7 +115,7 @@
           "Uttar Pradesh 211002"
         ],
         "oneLine": "7A, Beli Road, Jagram Chauraha, New Katra, Prayagraj, Uttar Pradesh 211002",
-        "short": "Beli Road, New Katra, Prayagraj"
+        "short": "7A, Beli Road, New Katra, Prayagraj"
       },
       "hi": {
         "lines": [
@@ -115,7 +124,7 @@
           "उत्तर प्रदेश 211002"
         ],
         "oneLine": "7A, बेली रोड, जगराम चौराहा, न्यू कटरा, प्रयागराज, उत्तर प्रदेश 211002",
-        "short": "बेली रोड, न्यू कटरा, प्रयागराज"
+        "short": "7A, बेली रोड, न्यू कटरा, प्रयागराज"
       }
     },
     "landmark": {
@@ -141,7 +150,7 @@
   },
   "hours": {
     "timezone": "Asia/Kolkata",
-    "confirmedByFamily": false,
+    "confirmedByFamily": true,
     "closingSoonMinutes": 30,
     "weekly": {
       "mon": [
@@ -150,7 +159,7 @@
           "15:00"
         ],
         [
-          "18:00",
+          "18:30",
           "22:00"
         ]
       ],
@@ -160,7 +169,7 @@
           "15:00"
         ],
         [
-          "18:00",
+          "18:30",
           "22:00"
         ]
       ],
@@ -170,7 +179,7 @@
           "15:00"
         ],
         [
-          "18:00",
+          "18:30",
           "22:00"
         ]
       ],
@@ -180,7 +189,7 @@
           "15:00"
         ],
         [
-          "18:00",
+          "18:30",
           "22:00"
         ]
       ],
@@ -190,7 +199,7 @@
           "15:00"
         ],
         [
-          "18:00",
+          "18:30",
           "22:00"
         ]
       ],
@@ -200,13 +209,13 @@
           "15:00"
         ],
         [
-          "18:00",
+          "18:30",
           "22:00"
         ]
       ],
       "sun": [
         [
-          "11:00",
+          "11:30",
           "15:00"
         ]
       ]
@@ -230,7 +239,7 @@
     },
     "hi": {
       "text": "उपचार का सर्वोच्च आदर्श है — स्वास्थ्य को शीघ्र, सौम्य और स्थायी रूप से फिर से स्थापित करना…",
-      "fullText": "उपचार का सर्वोच्च आदर्श है — स्वास्थ्य को शीघ्र, सौम्य और स्थायी रूप से फिर से स्थापित करना; यानी रोग को उसकी पूरी व्यापकता में, सबसे कम समय में, सबसे भरोसेमंद और सबसे निरापद तरीके से, आसानी से समझ में आने वाले सिद्धांतों के आधार पर दूर करना।",
+      "fullText": "उपचार का सर्वोच्च आदर्श है — स्वास्थ्य को शीघ्र, सौम्य और स्थायी रूप से फिर से स्थापित करना; अर्थात् रोग को उसकी पूरी व्यापकता में दूर करना और मिटा देना — सबसे कम समय में, सबसे भरोसेमंद और सबसे निरापद तरीके से, आसानी से समझ में आने वाले सिद्धांतों के आधार पर।",
       "author": "डॉ. सैमुअल हैनिमैन",
       "work": "ऑर्गेनन ऑफ़ मेडिसिन, §2"
     }
@@ -257,7 +266,7 @@
       "current": "EN",
       "other": "हिं",
       "otherFull": "हिंदी",
-      "switchLabel": "पढ़ें हिंदी में",
+      "switchLabel": "हिंदी में पढ़ें",
       "groupLabel": "Language"
     },
     "hero": {
@@ -274,34 +283,17 @@
           "accent": true
         }
       ],
-      "sub": "Dr. Sharad Shyam Dwivedi, BHMS, MD (Hom), has looked after patients in Prayagraj for over 20 years. Every consultation begins with listening — then a homoeopathic medicine chosen for you, and steady follow-up.",
+      "sub": "Homoeopathic consultations with Dr. Sharad Shyam Dwivedi.",
       "actions": {
         "whatsapp": "Book on WhatsApp",
         "call": "Call 94156 32347",
         "directions": "Get directions"
-      },
-      "facts": [
-        {
-          "label": "Qualifications",
-          "value": "BHMS, MD (Hom)"
-        },
-        {
-          "label": "In practice",
-          "value": "Over 20 years"
-        },
-        {
-          "label": "Clinic",
-          "value": "New Katra, Prayagraj"
-        }
-      ]
+      }
     },
     "glance": {
-      "title": "Clinic at a glance",
-      "statusLabel": "Right now",
-      "todayLabel": "Today",
-      "addressLabel": "Address",
       "actionsLabel": "Quick actions",
-      "allHoursLink": "All clinic hours"
+      "hoursLink": "Clinic hours",
+      "todayLabel": "Today"
     },
     "status": {
       "openUntil": "Open now · until {time}",
@@ -310,7 +302,7 @@
       "opensTomorrow": "Closed now · opens tomorrow at {time}",
       "opensOn": "Closed now · opens {day} at {time}",
       "noScript": "See the clinic hours below",
-      "holidayNote": "Hours may differ on public holidays — please call or WhatsApp before visiting."
+      "holidayNote": "Hours may differ on public holidays."
     },
     "time": {
       "format": "12h",
@@ -341,10 +333,9 @@
       "_review": "Family to confirm this wording.",
       "kicker": "The Doctor",
       "heading": "Dr. Sharad Shyam Dwivedi",
-      "sub": "BHMS, MD (Hom) · Homoeopathic Physician",
+      "sub": "Homoeopathic Physician",
       "paragraphs": [
-        "Dr. Sharad Shyam Dwivedi is a homoeopathic physician who has been in practice in Prayagraj for over 20 years. He holds a BHMS (Bachelor of Homoeopathic Medicine and Surgery) and an MD in Homoeopathy.",
-        "His way of working is unhurried: he listens carefully, takes a detailed history of each patient and chooses an individualised homoeopathic medicine — followed by regular reviews to see how you are doing."
+        "Dr. Dwivedi’s manner is calm and unhurried. He explains things in plain words and wants every patient to leave the clinic with their questions answered."
       ],
       "credentialsLabel": "Qualifications",
       "experienceLabel": "In practice",
@@ -353,7 +344,7 @@
     },
     "principle": {
       "kicker": "Our guiding principle",
-      "after": "Hahnemann, the founder of homoeopathy, wrote these words more than two hundred years ago. They describe the ideal that every consultation at the clinic works towards — while every patient, and every course of treatment, is different.",
+      "after": "Hahnemann, the founder of homoeopathy, wrote these words more than two hundred years ago. They describe the ideal that every consultation at the clinic works towards — while every patient, and every course of treatment, is different. It is an ideal, not a promise of any particular result.",
       "fullTextLabel": "Read the full passage"
     },
     "consultation": {
@@ -386,50 +377,56 @@
       ]
     },
     "scope": {
-      "kicker": "Who we see",
-      "heading": "Who we see, and how we work",
+      "kicker": "Patients",
+      "heading": "Who we see",
       "cells": [
         {
+          "id": "ages",
           "title": "Adults and children",
-          "text": "Consultations for patients of every age, from children to elders."
+          "text": "Consultations for patients of every age, from children to elders. Children should come with a parent or guardian."
         },
         {
+          "id": "women",
+          "title": "Women’s health",
+          "text": "Consultations for uterine fibroids, ovarian cysts, irregular menstruation and breast fibroadenoma.",
+          "note": "Please keep up regular check-ups with your gynaecologist; have any new breast lump examined promptly."
+        },
+        {
+          "id": "skin",
+          "title": "Skin and hair",
+          "text": "Consultations for acne, eczema, psoriasis, seborrhoea, nail fungus and hair fall."
+        },
+        {
+          "id": "acute",
           "title": "Short-term complaints",
-          "text": "Recent, acute complaints that need timely attention."
+          "text": "Recent (acute) complaints that began days or weeks ago."
         },
         {
+          "id": "chronic",
           "title": "Long-standing complaints",
           "text": "Chronic complaints that have lasted months or years, approached patiently."
         },
         {
+          "id": "family",
           "title": "Care for the whole family",
-          "text": "One doctor who knows your family's health history."
-        },
-        {
-          "title": "Detailed case-taking",
-          "text": "Time to understand your whole picture before any medicine is chosen."
-        },
-        {
-          "title": "Regular follow-up",
-          "text": "Progress reviewed at each visit, with your other doctors' advice respected."
+          "text": "One doctor who knows your family’s health history."
         }
       ]
     },
     "visit": {
       "kicker": "Visit",
       "heading": "Visit the clinic",
-      "intro": "The clinic is on Beli Road, at Jagram Chauraha in New Katra.",
       "hoursHeading": "Clinic hours",
-      "sessionMorning": "Morning",
-      "sessionEvening": "Evening",
-      "closedEvening": "Closed in the evening",
+      "sessionMorning": "Morning shift",
+      "sessionEvening": "Evening shift",
+      "oneShift": "Closed",
       "addressHeading": "Address",
       "howToReachHeading": "Finding us",
-      "howToReach": "Look for the clinic's board at Jagram Chauraha on Beli Road, New Katra. Tap “Get directions” to open the route in Google Maps.",
-      "mapLoad": "Tap to load the map",
-      "mapNote": "The map loads from Google only when you tap.",
-      "openInMaps": "Open in Google Maps",
-      "appointmentsNote": "WhatsApp and phone are for appointments only. For emergencies, please go to the nearest hospital."
+      "howToReach": "Look for the clinic’s signboard. Tap “Directions” below to open the route in Google Maps.",
+      "mapLoad": "Show the Google map",
+      "mapNote": "The map loads from Google only after you press the button.",
+      "mapFrameTitle": "Map: Dr. Sharad Homoeo Clinic on Google Maps",
+      "openInMaps": "Open in Google Maps"
     },
     "actions": {
       "whatsapp": "WhatsApp",
@@ -457,7 +454,6 @@
       "menuClose": "Close menu",
       "langSwitch": "Read this page in Hindi",
       "newTab": "(opens in a new tab)",
-      "loadMap": "Load the Google map",
       "logoHome": "Dr. Sharad Homoeo Clinic — home",
       "mobileBar": "Quick contact"
     },
@@ -475,50 +471,37 @@
       "heading": "Questions patients often ask",
       "items": [
         {
+          "id": "appointment",
           "q": "Do I need an appointment?",
-          "a": "You can visit during clinic hours. To check timing before you come, please send a WhatsApp message or call +91 94156 32347."
+          "a": "You can visit during clinic hours. To check timing before you come, please send a WhatsApp message or call."
         },
         {
-          "q": "What should I bring?",
-          "a": "Please bring your previous prescriptions, medical reports and a list of any medicines you are taking now."
-        },
-        {
+          "id": "medicines",
           "q": "Can I continue my other medicines?",
           "a": "Please tell the doctor about every medicine you take. Do not stop any medicine prescribed by another doctor without consulting that doctor."
         },
         {
-          "q": "Do you see children?",
-          "a": "Yes. The clinic offers consultations for adults and children. Children should come with a parent or guardian."
-        },
-        {
+          "id": "whatsapp",
           "q": "Can I consult on WhatsApp?",
           "a": "WhatsApp is for booking appointments and checking timings only; consultations take place at the clinic. For emergencies, please go to the nearest hospital."
         },
         {
-          "q": "Where exactly is the clinic?",
-          "a": "At 7A, Beli Road, Jagram Chauraha, New Katra, Prayagraj (Allahabad) 211002 — on Beli Road at Jagram Chauraha. Tap “Get directions” for the route."
-        },
-        {
-          "q": "Is the clinic open on Sundays?",
-          "a": "Yes — on Sundays from {sundayHours}. The clinic is closed on Sunday evenings."
-        },
-        {
+          "id": "spelling",
           "q": "Is “homoeopathy” the same as “homeopathy”?",
-          "a": "Yes. “Homoeopathy” is the spelling used in India and in the doctor’s degrees; “homeopathy” is the same system of medicine with a shorter spelling."
+          "a": "Yes. “Homoeopathy” is the official spelling in India and the one used in the doctor’s degrees; “homeopathy” is the same system of medicine with a shorter spelling."
         }
       ]
     },
     "cta": {
       "heading": "Book your visit",
-      "text": "Send a WhatsApp message or call to book a time. The clinic is at Jagram Chauraha, Beli Road, New Katra."
+      "text": "Send a WhatsApp message or call to book a time."
     },
     "footer": {
       "regdLabel": "Regd. No.",
-      "hoursHeading": "Hours",
       "contactHeading": "Contact",
       "alsoListed": "Also listed on",
       "disclaimer": "The information on this website is general and is not a substitute for a consultation with a qualified doctor. Individual responses to treatment vary. Please do not stop any prescribed medicine without consulting your doctor.",
-      "privacy": "Privacy: this website collects no personal data and uses no cookies, analytics or trackers. The map loads from Google only if you tap to load it.",
+      "privacy": "Privacy: this website collects no personal data and uses no cookies, analytics or trackers. Its fonts load from Google Fonts, and the map loads from Google only if you press the map button. Your language choice is remembered only on your own device.",
       "copyright": "© {year} Dr. Sharad Homoeo Clinic, Prayagraj"
     },
     "notFound": {
@@ -530,7 +513,7 @@
   "hi": {
     "meta": {
       "title": "डॉ. शरद होम्यो क्लीनिक · होम्योपैथी, प्रयागराज (इलाहाबाद)",
-      "description": "डॉ. शरद श्याम द्विवेदी (बी.एच.एम.एस., एम.डी. होम्यो) का होम्योपैथी (होमियोपैथी) क्लीनिक — बेली रोड, न्यू कटरा, प्रयागराज (इलाहाबाद)। समय, रास्ता, व्हाट्सऐप",
+      "description": "डॉ. शरद श्याम द्विवेदी (बी.एच.एम.एस., एम.डी. होम्यो) का होम्योपैथी (होमियोपैथी) क्लीनिक — बेली रोड, न्यू कटरा, प्रयागराज (इलाहाबाद)। समय, रास्ता, व्हाट्सऐप।",
       "ogTitle": "डॉ. शरद होम्यो क्लीनिक, प्रयागराज",
       "ogDescription": "डॉ. शरद श्याम द्विवेदी, बी.एच.एम.एस., एम.डी. (होम्यो) · 7A, बेली रोड, जगराम चौराहा, न्यू कटरा · फ़ोन/व्हाट्सऐप +91 94156 32347",
       "ogImageAlt": "डॉ. शरद होम्यो क्लीनिक का लोगो, क्लीनिक का नाम, पता और फ़ोन नंबर",
@@ -566,34 +549,17 @@
           "text": "होम्योपैथी।"
         }
       ],
-      "sub": "डॉ. शरद श्याम द्विवेदी (बी.एच.एम.एस., एम.डी. होम्यो) 20 वर्षों से अधिक समय से प्रयागराज में मरीज़ों को देख रहे हैं। हर परामर्श ध्यान से सुनने से शुरू होता है — फिर आपके लिए चुनी गई होम्योपैथिक दवा, और नियमित फ़ॉलो-अप।",
+      "sub": "डॉ. शरद श्याम द्विवेदी से होम्योपैथिक परामर्श।",
       "actions": {
         "whatsapp": "व्हाट्सऐप पर समय लें",
         "call": "कॉल करें 94156 32347",
         "directions": "रास्ता देखें"
-      },
-      "facts": [
-        {
-          "label": "योग्यता",
-          "value": "बी.एच.एम.एस., एम.डी. (होम्यो)"
-        },
-        {
-          "label": "अनुभव",
-          "value": "20 वर्षों से अधिक"
-        },
-        {
-          "label": "क्लीनिक",
-          "value": "न्यू कटरा, प्रयागराज"
-        }
-      ]
+      }
     },
     "glance": {
-      "title": "क्लीनिक एक नज़र में",
-      "statusLabel": "अभी",
-      "todayLabel": "आज",
-      "addressLabel": "पता",
       "actionsLabel": "तुरंत संपर्क",
-      "allHoursLink": "क्लीनिक का पूरा समय"
+      "hoursLink": "क्लीनिक का समय",
+      "todayLabel": "आज"
     },
     "status": {
       "openUntil": "अभी खुला है · {time} तक",
@@ -602,7 +568,7 @@
       "opensTomorrow": "अभी बंद है · कल {time} खुलेगा",
       "opensOn": "अभी बंद है · {day} {time} खुलेगा",
       "noScript": "नीचे क्लीनिक का समय देखें",
-      "holidayNote": "सार्वजनिक अवकाश के दिन समय बदल सकता है — आने से पहले कृपया फ़ोन या व्हाट्सऐप कर लें।"
+      "holidayNote": "सार्वजनिक अवकाश के दिन समय बदल सकता है।"
     },
     "time": {
       "format": "hi-periods",
@@ -639,10 +605,9 @@
       "_review": "परिवार इस विवरण की पुष्टि करे।",
       "kicker": "डॉक्टर",
       "heading": "डॉ. शरद श्याम द्विवेदी",
-      "sub": "बी.एच.एम.एस., एम.डी. (होम्यो) · होम्योपैथिक चिकित्सक",
+      "sub": "होम्योपैथिक चिकित्सक",
       "paragraphs": [
-        "डॉ. शरद श्याम द्विवेदी होम्योपैथिक चिकित्सक हैं और 20 वर्षों से अधिक समय से प्रयागराज में प्रैक्टिस कर रहे हैं। उन्होंने बी.एच.एम.एस. (बैचलर ऑफ़ होम्योपैथिक मेडिसिन एंड सर्जरी) और होम्योपैथी में एम.डी. की उपाधि प्राप्त की है।",
-        "वे इत्मीनान से काम करते हैं: हर मरीज़ की बात ध्यान से सुनते हैं, विस्तार से केस-हिस्ट्री लेते हैं और उसी के अनुसार व्यक्तिगत होम्योपैथिक दवा चुनते हैं — फिर नियमित फ़ॉलो-अप से देखते हैं कि आप कैसा महसूस कर रहे हैं।"
+        "डॉ. द्विवेदी शांत और इत्मीनान से बात करते हैं। वे हर बात सरल शब्दों में समझाते हैं और चाहते हैं कि हर मरीज़ अपने सवालों के जवाब पाकर ही क्लीनिक से जाए।"
       ],
       "credentialsLabel": "योग्यता",
       "experienceLabel": "अनुभव",
@@ -651,7 +616,7 @@
     },
     "principle": {
       "kicker": "हमारा मार्गदर्शक सिद्धांत",
-      "after": "होम्योपैथी के जनक डॉ. हैनिमैन ने ये शब्द दो सौ साल से भी पहले लिखे थे। क्लीनिक में हर परामर्श इसी आदर्श की ओर काम करता है — हालाँकि हर मरीज़ अलग होता है, और हर उपचार भी।",
+      "after": "होम्योपैथी के जनक डॉ. हैनिमैन ने ये शब्द दो सौ साल से भी पहले लिखे थे। क्लीनिक में हर परामर्श इसी आदर्श की ओर काम करता है — हालाँकि हर मरीज़ अलग होता है, और हर उपचार भी। यह एक आदर्श है, किसी परिणाम का वादा नहीं।",
       "fullTextLabel": "पूरा अंश पढ़ें"
     },
     "consultation": {
@@ -684,50 +649,56 @@
       ]
     },
     "scope": {
-      "kicker": "हम किन्हें देखते हैं",
-      "heading": "हम किन्हें देखते हैं, और कैसे काम करते हैं",
+      "kicker": "मरीज़",
+      "heading": "हम किन्हें देखते हैं",
       "cells": [
         {
+          "id": "ages",
           "title": "बड़े और बच्चे",
-          "text": "बच्चों से लेकर बुज़ुर्गों तक, हर उम्र के मरीज़ों के लिए परामर्श।"
+          "text": "बच्चों से लेकर बुज़ुर्गों तक, हर उम्र के मरीज़ों के लिए परामर्श। बच्चों के साथ माता-पिता या अभिभावक का आना ज़रूरी है।"
         },
         {
+          "id": "women",
+          "title": "महिलाओं का स्वास्थ्य",
+          "text": "गर्भाशय में फ़ाइब्रॉइड (रसौली), ओवरी (अंडाशय) में सिस्ट, अनियमित माहवारी और स्तन के फ़ाइब्रोएडिनोमा के लिए परामर्श।",
+          "note": "कृपया अपनी स्त्री-रोग डॉक्टर (गायनेकोलॉजिस्ट) से नियमित जाँच कराती रहें; स्तन में कोई नई गाँठ महसूस हो तो उसकी तुरंत जाँच कराएँ।"
+        },
+        {
+          "id": "skin",
+          "title": "त्वचा और बाल",
+          "text": "मुँहासे, एक्ज़िमा, सोरायसिस, सेबोरिया, नाखूनों का फ़ंगल संक्रमण और बालों के झड़ने के लिए परामर्श।"
+        },
+        {
+          "id": "acute",
           "title": "हाल की तकलीफ़ें",
-          "text": "अचानक हुई या हाल की तकलीफ़ें, जिन पर समय रहते ध्यान देना ज़रूरी है।"
+          "text": "अचानक शुरू हुई (एक्यूट) तकलीफ़ें, जो कुछ दिनों या हफ़्तों से हैं।"
         },
         {
+          "id": "chronic",
           "title": "पुरानी तकलीफ़ें",
           "text": "महीनों या वर्षों से चली आ रही (क्रॉनिक) तकलीफ़ें — धैर्य के साथ।"
         },
         {
+          "id": "family",
           "title": "पूरे परिवार की देखभाल",
           "text": "एक ही डॉक्टर, जो आपके परिवार की सेहत का इतिहास जानते हैं।"
-        },
-        {
-          "title": "विस्तृत केस-टेकिंग",
-          "text": "कोई भी दवा चुनने से पहले आपकी पूरी स्थिति समझने का समय।"
-        },
-        {
-          "title": "नियमित फ़ॉलो-अप",
-          "text": "हर मुलाक़ात पर प्रगति की समीक्षा; आपके दूसरे डॉक्टरों की सलाह का पूरा सम्मान।"
         }
       ]
     },
     "visit": {
       "kicker": "पता व समय",
       "heading": "क्लीनिक आएँ",
-      "intro": "क्लीनिक न्यू कटरा में, बेली रोड पर जगराम चौराहा के पास है।",
       "hoursHeading": "क्लीनिक का समय",
-      "sessionMorning": "सुबह",
-      "sessionEvening": "शाम",
-      "closedEvening": "शाम को बंद",
+      "sessionMorning": "सुबह की शिफ़्ट",
+      "sessionEvening": "शाम की शिफ़्ट",
+      "oneShift": "बंद",
       "addressHeading": "पता",
       "howToReachHeading": "कैसे पहुँचें",
-      "howToReach": "बेली रोड, न्यू कटरा में जगराम चौराहा पर क्लीनिक का बोर्ड देखें। Google Maps में रास्ता देखने के लिए “रास्ता देखें” दबाएँ।",
-      "mapLoad": "नक्शा देखने के लिए दबाएँ",
-      "mapNote": "नक्शा आपके दबाने पर ही Google से लोड होता है।",
-      "openInMaps": "Google Maps में खोलें",
-      "appointmentsNote": "व्हाट्सऐप और फ़ोन केवल अपॉइंटमेंट के लिए हैं। आपात स्थिति में कृपया नज़दीकी अस्पताल जाएँ।"
+      "howToReach": "क्लीनिक का बोर्ड देखें। Google Maps में रास्ता देखने के लिए नीचे “रास्ता” दबाएँ।",
+      "mapLoad": "Google नक्शा दिखाएँ",
+      "mapNote": "बटन दबाने के बाद ही नक्शा Google से लोड होता है।",
+      "mapFrameTitle": "नक्शा: Google Maps पर डॉ. शरद होम्यो क्लीनिक",
+      "openInMaps": "Google Maps में खोलें"
     },
     "actions": {
       "whatsapp": "व्हाट्सऐप",
@@ -742,7 +713,7 @@
     },
     "aria": {
       "whatsapp": "व्हाट्सऐप पर अपॉइंटमेंट लें",
-      "call": "क्लीनिक को +91 94156 32347 पर कॉल करें",
+      "call": "कॉल करें — क्लीनिक का नंबर +91 94156 32347",
       "directions": "Google Maps में रास्ता देखें",
       "maps": "क्लीनिक को Google Maps पर देखें",
       "share": "यह पेज शेयर करें",
@@ -755,7 +726,6 @@
       "menuClose": "मेन्यू बंद करें",
       "langSwitch": "यह पेज अंग्रेज़ी में पढ़ें",
       "newTab": "(नए टैब में खुलेगा)",
-      "loadMap": "Google नक्शा लोड करें",
       "logoHome": "डॉ. शरद होम्यो क्लीनिक — होम",
       "mobileBar": "तुरंत संपर्क"
     },
@@ -773,34 +743,22 @@
       "heading": "मरीज़ अक्सर ये पूछते हैं",
       "items": [
         {
+          "id": "appointment",
           "q": "क्या अपॉइंटमेंट लेना ज़रूरी है?",
-          "a": "आप क्लीनिक के समय में आ सकते हैं। आने से पहले समय पक्का करने के लिए कृपया व्हाट्सऐप करें या +91 94156 32347 पर फ़ोन करें।"
+          "a": "आप क्लीनिक के समय में आ सकते हैं। आने से पहले समय पक्का करने के लिए कृपया व्हाट्सऐप करें या फ़ोन करें।"
         },
         {
-          "q": "क्या साथ लाना चाहिए?",
-          "a": "कृपया अपने पुराने पर्चे, मेडिकल रिपोर्ट और अभी ली जा रही दवाओं की सूची साथ लाएँ।"
-        },
-        {
+          "id": "medicines",
           "q": "क्या दूसरी दवाएँ जारी रखी जा सकती हैं?",
           "a": "आप जो भी दवाएँ ले रहे हैं, उनके बारे में डॉक्टर को ज़रूर बताएँ। किसी दूसरे डॉक्टर की लिखी दवा उनसे सलाह किए बिना बंद न करें।"
         },
         {
-          "q": "क्या बच्चों को भी दिखा सकते हैं?",
-          "a": "हाँ। क्लीनिक में बड़ों और बच्चों, दोनों के लिए परामर्श उपलब्ध है। बच्चों के साथ माता-पिता या अभिभावक का आना ज़रूरी है।"
-        },
-        {
+          "id": "whatsapp",
           "q": "क्या व्हाट्सऐप पर परामर्श मिल सकता है?",
           "a": "व्हाट्सऐप केवल अपॉइंटमेंट लेने और समय पूछने के लिए है; परामर्श क्लीनिक में ही होता है। आपात स्थिति में कृपया नज़दीकी अस्पताल जाएँ।"
         },
         {
-          "q": "क्लीनिक ठीक-ठीक कहाँ है?",
-          "a": "7A, बेली रोड, जगराम चौराहा, न्यू कटरा, प्रयागराज (इलाहाबाद) 211002 — बेली रोड पर जगराम चौराहा के पास। रास्ते के लिए “रास्ता देखें” दबाएँ।"
-        },
-        {
-          "q": "क्या रविवार को क्लीनिक खुला रहता है?",
-          "a": "हाँ — रविवार को {sundayHours}। रविवार शाम को क्लीनिक बंद रहता है।"
-        },
-        {
+          "id": "spelling",
           "q": "क्या होम्योपैथी और होमियोपैथी एक ही हैं?",
           "a": "हाँ। होम्योपैथी को कई लोग होमियोपैथी भी लिखते हैं — दोनों एक ही चिकित्सा पद्धति के नाम हैं।"
         }
@@ -808,15 +766,14 @@
     },
     "cta": {
       "heading": "अपनी मुलाक़ात तय करें",
-      "text": "समय लेने के लिए व्हाट्सऐप करें या फ़ोन करें। क्लीनिक बेली रोड, न्यू कटरा में जगराम चौराहा के पास है।"
+      "text": "समय लेने के लिए व्हाट्सऐप करें या फ़ोन करें।"
     },
     "footer": {
       "regdLabel": "पंजीकरण सं.",
-      "hoursHeading": "समय",
       "contactHeading": "संपर्क",
       "alsoListed": "यहाँ भी देखें",
       "disclaimer": "इस वेबसाइट पर दी गई जानकारी सामान्य है; यह किसी योग्य डॉक्टर से परामर्श का विकल्प नहीं है। उपचार का असर हर व्यक्ति पर अलग हो सकता है। अपने डॉक्टर से सलाह लिए बिना कोई भी निर्धारित दवा बंद न करें।",
-      "privacy": "गोपनीयता: यह वेबसाइट कोई निजी जानकारी नहीं लेती और कोई कुकी, एनालिटिक्स या ट्रैकर इस्तेमाल नहीं करती। नक्शा तभी Google से लोड होता है जब आप उसे दबाते हैं।",
+      "privacy": "गोपनीयता: यह वेबसाइट कोई निजी जानकारी नहीं लेती और कोई कुकी, एनालिटिक्स या ट्रैकर इस्तेमाल नहीं करती। इसके फ़ॉन्ट Google Fonts से लोड होते हैं, और नक्शा तभी Google से लोड होता है जब आप नक्शे का बटन दबाते हैं। आपकी चुनी हुई भाषा केवल आपके अपने डिवाइस पर याद रखी जाती है।",
       "copyright": "© {year} डॉ. शरद होम्यो क्लीनिक, प्रयागराज"
     },
     "notFound": {

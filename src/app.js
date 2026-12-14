@@ -1,6 +1,6 @@
 // Dr. Sharad Homoeo Clinic — progressive enhancement. With JS off every
 // action is still a plain link and every fact is printed in the page; this
-// file adds the live open/closed line, copy and share, the click-to-load map,
+// file adds the live open/closed line (shown once, in the hero), copy and share, the click-to-load map,
 // the mobile menu, the floating WhatsApp button and the mobile bar.
 // build.mjs wraps this file in an IIFE together with src/lib/hours.mjs
 // (DAY_KEYS, zonedNow, computeStatus, statusText, fmtRange …).
@@ -24,9 +24,11 @@ if (location.protocol === 'file:') {
 
 /* ---------- live status, always computed in the clinic's time zone (Asia/Kolkata) ---------- */
 function nowInClinic() {
-  // ?now=YYYY-MM-DDTHH:MM (Indian time) previews any moment, e.g. ?now=2026-12-13T21:45
-  var m = /[?&]now=(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})/.exec(location.search);
-  return m ? new Date(m[1] + ':00+05:30') : new Date();
+  // ?now=YYYY-MM-DDTHH:MM (Indian time) previews any moment, e.g. ?now=2026-12-13T21:45 — only when the page is
+  // opened from the folder (file://), so a shared live link can never show a made-up "Open now".
+  var m = location.protocol === 'file:' && /[?&]now=(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})/.exec(location.search);
+  var d = m ? new Date(m[1] + ':00+05:30') : new Date();
+  return isNaN(d.getTime()) ? new Date() : d; // a malformed ?now= falls back to the real time
 }
 function paintStatus() {
   if (!cfg) return;
@@ -41,26 +43,19 @@ function paintStatus() {
     $('b', el).textContent = main;
     $('.sd', el).textContent = sub;
   });
+  // The hours are printed once, in the Visit table: mark today's row there.
   var key = DAY_KEYS[now.day];
-  var sessions = cfg.hours.weekly[key] || [];
-  $$('[data-today]').forEach(function (el) {
-    el.textContent = '';
-    (sessions.length ? sessions.map(function (r) { return fmtRange(r, cfg.time); }) : [main]).forEach(function (t) {
-      var line = document.createElement('span');
-      line.className = 'nw';
-      line.textContent = t;
-      el.appendChild(line);
-    });
-  });
-  $$('[data-today-label]').forEach(function (el) { el.textContent = cfg.todayLabel + ' · ' + cfg.days[key]; });
   $$('.hrs tbody tr').forEach(function (tr) {
     tr.classList.toggle('is-today', (' ' + tr.getAttribute('data-days') + ' ').indexOf(' ' + key + ' ') > -1);
   });
 }
-paintStatus();
-setInterval(paintStatus, 30000);
+// Never let the status line stop the rest of this file: if it throws (an old browser without Intl
+// time-zone support, an odd ?now= value ...), the printed hours stay and every other control still works.
+function safePaint() { try { paintStatus(); } catch (e) { /* keep the printed hours */ } }
+safePaint();
+setInterval(safePaint, 30000);
 // Phones freeze timers in background tabs: repaint as soon as the page is visible again.
-document.addEventListener('visibilitychange', function () { if (!document.hidden) paintStatus(); });
+document.addEventListener('visibilitychange', function () { if (!document.hidden) safePaint(); });
 
 /* ---------- toast (aria-live) ---------- */
 var toastEl = $('.toast');
@@ -76,6 +71,7 @@ function toast(msg, isError) {
   setTimeout(function () { span.textContent = msg.replace(/(\+\d{2}) (\d{5}) (\d{5})/g, '$1\u00a0$2\u00a0$3'); }, 50);
   toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, isError ? 9000 : 3200);
 }
+if (toastEl) toastEl.addEventListener('click', function () { clearTimeout(toastTimer); toastEl.classList.remove('show'); });
 
 /* ---------- copy: Clipboard API -> execCommand fallback -> toast with the value ---------- */
 function legacyCopy(text) {
@@ -147,7 +143,7 @@ $$('[data-loadmap]').forEach(function (btn) {
       if (hadFocus) f.focus();
     };
     f.title = cfg.mapTitle;
-    f.referrerPolicy = 'no-referrer-when-downgrade';
+    f.referrerPolicy = 'strict-origin-when-cross-origin';
     f.setAttribute('allowfullscreen', '');
     f.addEventListener('load', reveal);
     f.src = cfg.mapEmbed;
@@ -208,24 +204,34 @@ $$('[data-lang-switch]').forEach(function (a) {
 window.addEventListener('pageshow', function (e) {
   if (!e.persisted) return;
   $$('.lang.go').forEach(function (g) { g.classList.remove('go'); });
-  paintStatus();
+  safePaint();
 });
 
-/* ---------- floating WhatsApp + mobile bar: only after the hero actions leave the screen ---------- */
+/* ---------- mobile bar: on phones (760 px and below) it is always on and the hero card has no buttons of its own
+   (display: none, so the observer below reports them hidden); on tablets it shows whenever the hero's Call / WhatsApp /
+   Directions buttons are not fully on screen. Floating WhatsApp (wide screens only): after the hero ---------- */
 var fab = $('.fab');
 var mbar = $('.mbar');
 var heroActs = $('[data-hero-actions]');
 var pastHero = false;
+var actsHidden = false;
 var blocked = 0;
 function syncFloating() {
   if (fab) fab.classList.toggle('show', pastHero && blocked === 0);
-  if (mbar) mbar.classList.toggle('show', pastHero);
+  if (mbar) {
+    mbar.classList.toggle('show', actsHidden);
+    // While it is slid off screen, keep it out of the tab order and the accessibility tree (CSS adds visibility:hidden).
+    mbar.inert = !actsHidden;
+  }
 }
 if ('IntersectionObserver' in window && heroActs) {
   new IntersectionObserver(function (entries) {
-    entries.forEach(function (en) { pastHero = !en.isIntersecting && en.boundingClientRect.top < 0; });
+    entries.forEach(function (en) {
+      actsHidden = en.intersectionRatio < 0.98;
+      pastHero = !en.isIntersecting && en.boundingClientRect.top < 0;
+    });
     syncFloating();
-  }).observe(heroActs);
+  }, { threshold: [0, 0.98] }).observe(heroActs);
   // Keep the button off content it could cover (map, action row, closing band, footer …).
   var inZone = [];
   var avoid = new IntersectionObserver(function (entries) {
@@ -237,9 +243,9 @@ if ('IntersectionObserver' in window && heroActs) {
     blocked = inZone.length;
     syncFloating();
   }, { rootMargin: '-78% 0px 0px 0px' });
-  $$('.mapf, .acts, .cta, .foot, .qcard, .con-art').forEach(function (el) { avoid.observe(el); });
+  $$('.mapf, .acts, .cta, .foot, .con-art').forEach(function (el) { avoid.observe(el); });
 } else {
-  pastHero = true;
+  pastHero = actsHidden = true;
   syncFloating();
 }
 

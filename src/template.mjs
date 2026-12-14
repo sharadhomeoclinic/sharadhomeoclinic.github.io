@@ -8,8 +8,13 @@ const fill = (s, map) => String(s).replace(/\{(\w+)\}/g, (m, k) => (k in map ? m
 // Decorative specimen / sketch labels (aria-hidden art only).
 const DECOR = {
   en: { pl1: 'Pl. I', herb: 'Herbarium', no1: 'No. 001', pl2: 'Pl. II', no2: 'No. 002', fam1: 'Fam. Asteraceae', com1: 'Pot marigold', fam2: 'Fam. Lamiaceae', com2: 'Tulsi', loc: 'Loc. Prayagraj', cm: '5 cm', road: 'Beli Road', chauraha: 'Jagram Chauraha', area: 'New Katra', nts: 'Sketch · not to scale', no: 'No.' },
-  hi: { pl1: 'चित्र 1', herb: 'वनस्पति संग्रह', no1: 'क्र. 001', pl2: 'चित्र 2', no2: 'क्र. 002', fam1: 'कुल ऐस्टरेसी', com1: 'पॉट मैरीगोल्ड', fam2: 'कुल लैमिएसी', com2: 'तुलसी', loc: 'स्थान प्रयागराज', cm: '5 सेमी', road: 'बेली रोड', chauraha: 'जगराम चौराहा', area: 'न्यू कटरा', nts: 'रेखाचित्र · पैमाने पर नहीं', no: 'क्र.' }
+  hi: { pl1: 'चित्र 1', herb: 'वनस्पति संग्रह', no1: 'क्र. 001', pl2: 'चित्र 2', no2: 'क्र. 002', fam1: 'कुल ऐस्टरेसी', com1: 'पॉट मैरीगोल्ड', fam2: 'कुल लैमिएसी', com2: 'तुलसी', loc: 'स्थान प्रयागराज', cm: '5 सेमी', road: 'बेली रोड', chauraha: 'जगराम चौराहा', area: 'न्यू कटरा', nts: 'रेखाचित्र · पैमाने के अनुसार नहीं', no: 'क्र.' }
 };
+
+// Small botanical icon for each "Who we see" cell (src/art/cabinet-icons.svg, one icon per line → icon-N.svg):
+// seedling for all ages, umbel flower for women's health, grass blades for skin and hair, a single leaf for
+// short-term complaints, a slowly unfurling fern for long-standing ones, a dandelion clock for the whole family.
+const CELL_ICON = { ages: 5, women: 4, skin: 3, acute: 2, chronic: 6, family: 1 };
 
 // ---------- icons (24×24 line glyphs; WhatsApp is the filled brand glyph) ----------
 const ICONS = {
@@ -35,6 +40,12 @@ export const icon = (name, cls = '') => `<svg class="i i-${name}${cls ? ' ' + cl
 const copyIcon = (name) => `<span class="morph">${icon(name, 'm-main')}${icon('check', 'm-ok')}</span>`;
 
 // ---------- page ----------
+// Search Console "HTML tag" code. Accepts the bare code or, by mistake, the whole <meta …> tag.
+export function siteVerification(site) {
+  const raw = String(site.site.googleSiteVerification || '').trim();
+  return (raw.match(/content\s*=\s*["']([^"']+)["']/i) || [])[1] || raw;
+}
+
 export function renderPage(ctx) {
   const { site, lang, art, H, year, assets } = ctx;
   const L = site[lang], C = site.clinic, K = site.links, Q = site.quote[lang], D = DECOR[lang];
@@ -47,9 +58,6 @@ export function renderPage(ctx) {
   const T = L.time;
   const week = H.groupWeek(site.hours.weekly);
   const dayLabel = (row) => row.days.length === 1 ? L.days[row.days[0]] : L.days[row.days[0]] + ' – ' + L.days[row.days[row.days.length - 1]];
-  const dayShort = (row) => row.days.length === 1 ? L.days.short[row.days[0]] : L.days.short[row.days[0]] + '–' + L.days.short[row.days[row.days.length - 1]];
-  const weekSummary = week.map((r) => `<span class="nw">${esc(dayShort(r))}: ${esc(H.fmtSessions(r.sessions, T))}</span>`).join(' ');
-  const sundayHours = H.fmtSessions(site.hours.weekly.sun, T);
   const ext = (href, cls, inner, label) => `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener"${label ? ` aria-label="${esc(label + ' ' + nt)}"` : ''}>${inner}${label ? '' : `<span class="sr"> ${esc(nt)}</span>`}</a>`;
   const status = (cls = '') => `<span class="status${cls ? ' ' + cls : ''}" data-status><span class="dot" aria-hidden="true"></span><b>${esc(L.status.noScript)}</b><span class="sd"></span></span>`;
   const sh = (no, text, id) => `<div class="sh"><span class="no" aria-hidden="true">${no}</span><span class="ru" aria-hidden="true"></span>${id ? `<h2 class="nm" id="${id}">${esc(text)}</h2>` : `<span class="nm">${esc(text)}</span>`}</div>`;
@@ -63,9 +71,9 @@ export function renderPage(ctx) {
   const cfg = {
     lang, other, otherHref, storageKey: 'shc-lang',
     hours: site.hours, status: L.status, time: T, days: L.days, toast: L.toast,
-    todayLabel: L.glance.todayLabel, aria: { menuOpen: L.aria.menuOpen, menuClose: L.aria.menuClose },
+    aria: { menuOpen: L.aria.menuOpen, menuClose: L.aria.menuClose },
     phone: C.phone.display, address: C.name[lang] + ', ' + addr.oneLine,
-    shareUrl: pageUrl, mapEmbed: K.mapEmbed, mapTitle: C.name[lang] + ' — ' + L.visit.openInMaps
+    shareUrl: pageUrl, mapEmbed: K.mapEmbed, mapTitle: L.visit.mapFrameTitle
   };
 
   // Head script: marks JS as available; links the web manifest only when served over http(s) (a file:// preview
@@ -78,7 +86,7 @@ export function renderPage(ctx) {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(L.meta.title)}</title>
 <meta name="description" content="${esc(L.meta.description)}">
-${site.site.indexing ? '' : '<meta name="robots" content="noindex, nofollow">\n'}${site.site.googleSiteVerification ? `<meta name="google-site-verification" content="${esc(site.site.googleSiteVerification)}">\n` : ''}<meta name="color-scheme" content="light">
+${site.site.indexing ? '' : '<meta name="robots" content="noindex, nofollow">\n'}${siteVerification(site) ? `<meta name="google-site-verification" content="${esc(siteVerification(site))}">\n` : ''}<meta name="color-scheme" content="light">
 <meta name="theme-color" content="#FAF6EC">
 <link rel="canonical" href="${esc(pageUrl)}">
 <link rel="alternate" hreflang="en-IN" href="${esc(site.site.url.replace(/\/$/, '') + site.site.paths.en)}">
@@ -125,8 +133,8 @@ ${sprite()}
     <div class="lang" role="group" aria-label="${esc(L.lang.groupLabel)}" data-lang="${lang}">
       <span class="lang-thumb" aria-hidden="true"></span>
       ${lang === 'en'
-        ? `<span class="lang-o is-on" aria-current="true">EN</span><a class="lang-o" href="${otherHref}" hreflang="hi-IN" lang="hi" data-lang-switch="hi" aria-label="${esc(L.aria.langSwitch)}">हिं</a>`
-        : `<a class="lang-o" href="${otherHref}" hreflang="en-IN" lang="en" data-lang-switch="en" aria-label="${esc(L.aria.langSwitch)}">EN</a><span class="lang-o is-on" aria-current="true">हिं</span>`}
+        ? `<span class="lang-o is-on" aria-current="true">EN</span><a class="lang-o" href="${otherHref}" hreflang="hi-IN" data-lang-switch="hi"><span lang="hi">हिं</span><span class="sr">, ${esc(L.aria.langSwitch)}</span></a>`
+        : `<a class="lang-o" href="${otherHref}" hreflang="en-IN" data-lang-switch="en"><span lang="en">EN</span><span class="sr">, ${esc(L.aria.langSwitch)}</span></a><span class="lang-o is-on" aria-current="true">हिं</span>`}
     </div>
     ${ext(wa, 'btn btn-p hdr-wa', `${icon('wa')}<span class="bl">${esc(L.hero.actions.whatsapp)}</span>`)}
     <button class="menu-b" type="button" aria-expanded="false" aria-controls="mnav" aria-label="${esc(L.aria.menuOpen)}"><span class="bars" aria-hidden="true"></span><span class="ml" aria-hidden="true">${esc(L.nav.menu)}</span></button>
@@ -142,15 +150,17 @@ ${sprite()}
   </nav>
 </header>`;
 
+  // Hero (the doctor's de-duplication rule): headline, one line naming the doctor and the clinic, and a compact
+  // actions card with the single live open/closed line and a link to the hours table. No degrees, years,
+  // hours or address here: each of those appears once, further down.
   const hero = `<section class="hero" aria-labelledby="h-hero">
   <div class="wrap">
     <div class="dateline">
       <span class="loc">${esc(L.hero.eyebrow)}</span>
-      <span class="mid">${esc(addr.lines[0])}</span>
-      ${status('st-hero')}
     </div>
     <div class="hero-g">
       <h1 class="h1" id="h-hero">${headline}</h1>
+      <p class="lead">${esc(L.hero.sub)}</p>
       <div class="hero-p" aria-hidden="true">
         <figure class="plate">
           <div class="plate-t"><span>${esc(D.pl1)}</span><span>${esc(D.herb)}</span><span>${esc(D.no1)}</span></div>
@@ -161,22 +171,14 @@ ${sprite()}
           </figcaption>
         </figure>
       </div>
-      <aside class="glance" aria-labelledby="h-glance">
-        <div class="glance-h"><h2 class="glance-t" id="h-glance">${esc(L.glance.title)}</h2><a class="more" href="#visit">${esc(L.glance.allHoursLink)}${icon('arr')}</a></div>
-        <dl class="glance-dl">
-          <div><dt data-today-label>${esc(L.visit.hoursHeading)}</dt><dd data-today>${weekSummary}</dd></div>
-          <div><dt>${esc(L.glance.addressLabel)}</dt><dd>${esc(addr.lines[0])}<span class="sub">${esc(addr.lines[1])}</span></dd></div>
-        </dl>
+      <div class="glance">
+        <div class="glance-h">${status('st-hero')}<a class="more" href="#hours">${esc(L.glance.hoursLink)}${icon('arr')}</a></div>
         <div class="glance-acts" role="group" aria-label="${esc(L.glance.actionsLabel)}" data-hero-actions>
           ${ext(wa, 'btn btn-p', `${icon('wa')}<span>${esc(L.hero.actions.whatsapp)}</span>`)}
-          <a class="btn btn-o" href="${esc(C.phone.tel)}" aria-label="${esc(L.aria.call)}">${icon('call')}<span>${nb(L.hero.actions.call)}</span></a>
+          <a class="btn btn-o" href="${esc(C.phone.tel)}">${icon('call')}<span>${nb(L.hero.actions.call)}</span></a>
           ${ext(K.directions, 'btn btn-o', `${icon('dir')}<span>${esc(L.hero.actions.directions)}</span>`)}
         </div>
-      </aside>
-      <p class="lead">${esc(L.hero.sub)}</p>
-      <dl class="ledger">
-        ${L.hero.facts.map((f) => `<div><dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join('')}
-      </dl>
+      </div>
     </div>
   </div>
 </section>`;
@@ -188,7 +190,7 @@ ${sprite()}
       <div class="doc-art">
         <figure class="cameo">
           <img class="wreath" src="${base}assets/art/wreath.svg" width="600" height="768" alt="" loading="lazy" decoding="async">
-          <div class="oval">${portrait('(max-width: 1020px) 60vw, 300px')}</div>
+          <div class="oval">${portrait('(max-width: 470px) 45vw, (max-width: 640px) 212px, (max-width: 1020px) 23vw, 260px')}</div>
         </figure>
       </div>
       <div class="doc-c">
@@ -201,7 +203,6 @@ ${sprite()}
         </dl>
         <div class="btns">
           ${ext(wa, 'btn btn-p', `${icon('wa')}<span>${esc(L.hero.actions.whatsapp)}</span>`)}
-          <a class="btn-l" href="#consultation">${esc(L.consultation.heading)}${icon('arr')}</a>
         </div>
       </div>
     </div>
@@ -211,17 +212,15 @@ ${sprite()}
   const principle = `<section class="sec principle tint" id="principle" aria-labelledby="h-pr">
   <div class="wrap">
     ${sh('02', L.principle.kicker, 'h-pr')}
-    <!--lint:quote-->
     <figure class="qframe">
       <span class="qorn" aria-hidden="true"></span>
-      <blockquote class="qt" cite="https://archive.org/details/organon-of-medicine-6th-edition-completed-1842-german-edition-published-1921-eng"><p>${esc(Q.text)}</p></blockquote>
+      <blockquote class="qt" cite="https://archive.org/details/organon-of-medicine-6th-edition-completed-1842-german-edition-published-1921-eng"><!--lint:quote--><p>${esc(Q.text)}</p><!--/lint:quote--></blockquote>
       <figcaption class="qa"><span class="qfl" aria-hidden="true"><svg viewBox="786 -2 251 294" focusable="false"><path class="l1" d="M892.3 0.1C911.1 61 844.5 156.8 788.7 141.1C756.9 87 836.4 -2.9 892.3 0.1Z"/><path class="l2" d="M1035 246C985.9 287.2 862.3 258.8 829.9 201.2C824.9 192.3 822.4 182.9 820.9 173C881.5 112.3 1022 180.6 1035 246Z"/></svg></span><span class="qa-by">${esc(Q.author)}</span><cite>${esc(Q.work)}</cite></figcaption>
       <details class="qfull">
         <summary><span>${esc(L.principle.fullTextLabel)}</span><span class="pm" aria-hidden="true"></span></summary>
-        <p>${esc(Q.fullText)}</p>
+        <!--lint:quote--><p>${esc(Q.fullText)}</p><!--/lint:quote-->
       </details>
     </figure>
-    <!--/lint:quote-->
     <p class="qafter">${esc(L.principle.after)}</p>
   </div>
 </section>`;
@@ -253,19 +252,21 @@ ${sprite()}
   </div>
 </section>`;
 
+  // build.mjs allows the family-approved condition names only inside these marked fields (see _decisions).
+  const allow = (c, field) => ctx.allowFields && ctx.allowFields.has(`${c.id}.${field}`) ? `<!--lint:allow=${esc(c.id)}.${field}-->${esc(c[field])}<!--/lint:allow-->` : esc(c[field]);
   const scope = `<section class="sec tint" id="scope" aria-labelledby="h-scope">
   <div class="wrap">
     ${sh('04', L.scope.kicker)}
     <h2 class="h2 scope-h" id="h-scope">${esc(L.scope.heading)}</h2>
     <ul class="cab" role="list">
-      ${L.scope.cells.map((c, i) => `<li class="cell"><div class="cell-t"><span class="no">${esc(D.no)} ${String(i + 1).padStart(2, '0')}</span><img class="ico" src="${base}assets/art/icon-${(i % 6) + 1}.svg" width="96" height="96" alt="" loading="lazy" decoding="async"></div><h3>${esc(c.title)}</h3><p>${esc(c.text)}</p></li>`).join('\n      ')}
+      ${L.scope.cells.map((c, i) => `<li class="cell"><div class="cell-t"><span class="no">${esc(D.no)} ${String(i + 1).padStart(2, '0')}</span><img class="ico" src="${base}assets/art/icon-${CELL_ICON[c.id] || (i % 6) + 1}.svg" width="96" height="96" alt="" loading="lazy" decoding="async"></div><h3>${esc(c.title)}</h3><p>${allow(c, 'text')}</p>${c.note ? `<p class="cell-n">${icon('info')}<span>${allow(c, 'note')}</span></p>` : ''}</li>`).join('\n      ')}
     </ul>
   </div>
 </section>`;
 
   const hoursRows = week.map((r) => {
     const [m, e] = [r.sessions.find((s) => H.toMin(s[0]) < 960), r.sessions.find((s) => H.toMin(s[0]) >= 960)];
-    return `<tr data-days="${r.days.join(' ')}"><th scope="row">${esc(dayLabel(r))}<span class="tag">${esc(L.glance.todayLabel)}</span></th><td data-label="${esc(L.visit.sessionMorning)}">${m ? esc(H.fmtRange(m, T)) : '—'}</td><td data-label="${esc(L.visit.sessionEvening)}">${e ? esc(H.fmtRange(e, T)) : `<span class="closed">${esc(L.visit.closedEvening)}</span>`}</td></tr>`;
+    return `<tr data-days="${r.days.join(' ')}"><th scope="row">${esc(dayLabel(r))}<span class="tag">${esc(L.glance.todayLabel)}</span></th><td data-label="${esc(L.visit.sessionMorning)}">${m ? esc(H.fmtRange(m, T)) : '—'}</td><td data-label="${esc(L.visit.sessionEvening)}">${e ? esc(H.fmtRange(e, T)) : `<span class="closed">${esc(L.visit.oneShift)}</span>`}</td></tr>`;
   }).join('');
 
   const act = (inner, label, opts) => opts.href
@@ -282,8 +283,8 @@ ${sprite()}
         <g class="pl-road"><path d="M-10 410 C120 330 210 270 300 214 S460 110 580 40"/><path d="M300 214 L300 -10"/><path d="M300 214 L590 300"/><path d="M300 214 L-10 196"/><path d="M300 214 L262 450"/></g>
         <g class="pl-road-c"><path d="M-10 410 C120 330 210 270 300 214 S460 110 580 40"/><path d="M300 214 L300 -10"/><path d="M300 214 L590 300"/><path d="M300 214 L-10 196"/><path d="M300 214 L262 450"/></g>
         <circle class="pl-ring" cx="300" cy="214" r="30"/><circle class="pl-isle" cx="300" cy="214" r="13"/>
-        <text class="pl-t pl-road-t" transform="translate(126 342) rotate(-31)">${esc(D.road)}</text>
-        <text class="pl-t" x="336" y="250">${esc(D.chauraha)}</text>
+        <text class="pl-t pl-road-t" transform="translate(404 148) rotate(-33)" y="6">${esc(D.road)}</text>
+        <text class="pl-t" x="390" y="207">${esc(D.chauraha)}</text>
         <text class="pl-area" x="206" y="62">${esc(D.area)}</text>
         <g class="pl-pin" transform="translate(362 160)"><path d="M0 0c-11-15-17-24-17-33a17 17 0 0 1 34 0c0 9-6 18-17 33Z"/><circle cx="0" cy="-33" r="6"/></g>
         <g class="pl-n" transform="translate(516 392)"><circle r="17"/><path d="M0-11 5 6 0 2-5 6Z"/><text y="-21">N</text></g>
@@ -296,38 +297,29 @@ ${sprite()}
     <div class="g12">
       <div class="vi">
         <h2 class="h2" id="h-visit">${esc(L.visit.heading)}</h2>
-        <p class="lead">${esc(L.visit.intro)}</p>
         <div class="blk">
           <h3 class="kicker">${esc(L.visit.addressHeading)}</h3>
           <address class="addr">${addr.lines.map(esc).join('<br>')}</address>
-          <p class="lm">${icon('pin')}<span>${esc(C.landmark[lang])}</span></p>
-          <button class="mini js-only" type="button" data-copy="address">${copyIcon('copyAddr')}<span>${esc(L.actions.copyAddress)}</span></button>
         </div>
-        <div class="blk">
+        <div class="blk" id="hours">
           <h3 class="kicker" id="h-hours">${esc(L.visit.hoursHeading)}</h3>
           <table class="hrs" aria-labelledby="h-hours">
             <thead><tr><td></td><th scope="col">${esc(L.visit.sessionMorning)}</th><th scope="col">${esc(L.visit.sessionEvening)}</th></tr></thead>
             <tbody>${hoursRows}</tbody>
           </table>
-          ${status('st-visit')}
           <p class="note">${icon('info')}<span>${esc(L.status.holidayNote)}</span></p>
-        </div>
-        <div class="blk">
-          <h3 class="kicker">${esc(L.footer.contactHeading)}</h3>
-          <a class="tel" href="${esc(C.phone.tel)}" aria-label="${esc(L.aria.call)}">${esc(C.phone.display)}</a>
-          <button class="mini js-only" type="button" data-copy="phone">${copyIcon('copyNum')}<span>${esc(L.actions.copyPhone)}</span></button>
-          <p class="note">${icon('info')}<span>${esc(L.visit.appointmentsNote)}</span></p>
         </div>
       </div>
       <figure class="vm mapf">
         <div class="map" data-map>
           ${mapPlan}
           <div class="map-ph">
-            <button class="btn btn-p js-only" type="button" data-loadmap aria-label="${esc(L.aria.loadMap)}">${icon('map')}<span>${esc(L.visit.mapLoad)}</span></button>
+            <button class="btn btn-p js-only" type="button" data-loadmap>${icon('map')}<span>${esc(L.visit.mapLoad)}</span></button>
             <p class="map-note js-only">${esc(L.visit.mapNote)}</p>
           </div>
         </div>
-        <figcaption><span class="latin">${esc(L.visit.howToReachHeading)}</span><span class="how">${esc(L.visit.howToReach)}</span>${ext(K.mapsListing, 'btn-l', `<span>${esc(L.visit.openInMaps)}</span>${icon('ext')}`)}</figcaption>
+        <p class="map-note map-note-u js-only">${esc(L.visit.mapNote)}</p>
+        <figcaption><span class="latin">${esc(L.visit.howToReachHeading)}</span><span class="how">${esc(L.visit.howToReach)}</span></figcaption>
       </figure>
     </div>
     <div class="acts" role="group" aria-label="${esc(L.glance.actionsLabel)}">
@@ -349,15 +341,9 @@ ${sprite()}
     <div class="g12">
       <div class="fq-s">
         <h2 class="h2" id="h-faq">${esc(L.faq.heading)}</h2>
-        <div class="qcard">
-          <span class="kicker">${esc(L.footer.contactHeading)}</span>
-          <a class="tel" href="${esc(C.phone.tel)}" aria-label="${esc(L.aria.call)}">${esc(C.phone.display)}</a>
-          ${status('st-card')}
-          ${ext(wa, 'btn-l', `${icon('wa')}<span>${esc(L.hero.actions.whatsapp)}</span>`)}
-        </div>
       </div>
       <div class="fq-l">
-        ${L.faq.items.map((f, i) => `<details class="fq"${i === 0 ? ' open' : ''}><summary><span>${esc(f.q)}</span><span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>${esc(fill(f.a, { sundayHours }))}</p></div></details>`).join('\n        ')}
+        ${L.faq.items.map((f, i) => `<details class="fq"${i === 0 ? ' open' : ''}><summary><span>${esc(f.q)}</span><span class="pm" aria-hidden="true"></span></summary><div class="ans"><p>${esc(f.a)}</p></div></details>`).join('\n        ')}
       </div>
     </div>
   </div>
@@ -370,9 +356,8 @@ ${sprite()}
     <p>${esc(L.cta.text)}</p>
     <div class="btns">
       ${ext(wa, 'btn btn-p', `${icon('wa')}<span>${esc(L.hero.actions.whatsapp)}</span>`)}
-      <a class="btn btn-o" href="${esc(C.phone.tel)}" aria-label="${esc(L.aria.call)}">${icon('call')}<span>${nb(L.hero.actions.call)}</span></a>
+      <a class="btn btn-o" href="${esc(C.phone.tel)}">${icon('call')}<span>${nb(L.hero.actions.call)}</span></a>
     </div>
-    <p class="cta-note">${esc(L.visit.appointmentsNote)}</p>
   </div>
 </section>`;
 
@@ -381,13 +366,8 @@ ${sprite()}
     <div class="fg">
       <div class="fb">
         <a class="brand" href="#top" aria-label="${esc(L.aria.logoHome)}"><img class="seal" src="${base}assets/brand/logo-mark-mono-light.svg" width="42" height="46" alt=""><span class="brand-t"><span class="brand-n">${esc(C.name[lang])}</span><span class="brand-s" lang="${other}">${esc(C.name[other])}</span></span></a>
-        <p class="fdoc"><b>${esc(C.doctor[lang])}</b><br>${esc(C.qualifications[lang])} · ${esc(C.role[lang])}</p>
+        <p class="fdoc"><b>${esc(C.doctor[lang])}</b><br>${esc(C.role[lang])}</p>
         ${regd}
-      </div>
-      <div>
-        <h2>${esc(L.footer.hoursHeading)}</h2>
-        <ul class="fh">${week.map((r) => `<li><span>${esc(dayLabel(r))}</span><span>${esc(H.fmtSessions(r.sessions, T))}</span></li>`).join('')}</ul>
-        ${status('st-foot')}
       </div>
       <div>
         <h2>${esc(L.footer.contactHeading)}</h2>
@@ -396,21 +376,20 @@ ${sprite()}
           <li>${ext(wa, '', `${icon('wa')}<span>${esc(L.actions.whatsapp)}</span>`)}</li>
           <li>${ext(K.directions, '', `${icon('dir')}<span>${esc(L.actions.directions)}</span>`)}</li>
         </ul>
-        <address class="faddr">${esc(addr.oneLine)}</address>
+        <address class="faddr">${esc(addr.short)}</address>
       </div>
       <div>
         <h2>${esc(L.footer.alsoListed)}</h2>
         <ul class="fl">
           <li>${ext(K.mapsListing, '', `${icon('map')}<span>${esc(L.actions.maps)}</span>`)}</li>
           <li>${ext(K.justdial, '', `${icon('list')}<span>${esc(L.actions.justdial)}</span>`)}</li>
-          <li><a href="${otherHref}" hreflang="${site.site.htmlLang[other]}" lang="${other}" data-lang-switch="${other}">${icon('arr')}<span>${esc(L.lang.otherFull)}</span></a></li>
         </ul>
       </div>
     </div>
     <div class="disc">
       <p>${esc(L.footer.disclaimer)}</p>
-      <p>${esc(L.visit.appointmentsNote)}</p>
       <p>${esc(L.footer.privacy)}</p>
+      <p class="flang"><a href="${otherHref}" hreflang="${site.site.htmlLang[other]}" data-lang-switch="${other}">${icon('arr')}<span lang="${other}">${esc(L.lang.switchLabel)}</span></a></p>
       <p class="copy">${esc(fill(L.footer.copyright, { year }))}</p>
     </div>
   </div>
@@ -465,10 +444,10 @@ ${fonts.map((f) => `<link rel="stylesheet" href="${esc(f)}">`).join('\n')}
 </head>
 <body class="nf">
 <main class="wrap nf-in">
-  ${ctx.art.logo}
+  <a class="nf-brand" href="${root}">${ctx.art.logo}<span class="brand-t"><span class="brand-n">${esc(site.clinic.name.en)}</span><span class="brand-s" lang="hi">${esc(site.clinic.name.hi)}</span></span></a>
   <h1 class="h2">${esc(E.title)}</h1><p>${esc(E.text)}</p><p><a class="btn btn-p" href="${root}" data-lang="en">${esc(E.back)}</a></p>
   <h2 class="h2" lang="hi">${esc(I.title)}</h2><p lang="hi">${esc(I.text)}</p><p><a class="btn btn-o" lang="hi" href="${root}hi/" data-lang="hi">${esc(I.back)}</a></p>
-  <p class="nf-c"><a href="${esc(site.clinic.phone.tel)}">${esc(site.clinic.phone.display)}</a> · <a href="${esc(site.links.whatsapp)}" target="_blank" rel="noopener">WhatsApp<span class="sr"> ${esc(site.en.aria.newTab)}</span></a></p>
+  <p class="nf-c"><a href="${esc(site.clinic.phone.tel)}">${esc(site.clinic.phone.display)}</a> · <a href="${esc(site.links.whatsapp + '?text=' + encodeURIComponent(site.en.whatsappMessage))}" target="_blank" rel="noopener">WhatsApp<span class="sr"> ${esc(site.en.aria.newTab)}</span></a></p>
 </main>
 <script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('[data-lang]');if(a)try{localStorage.setItem('shc-lang',a.getAttribute('data-lang'))}catch(x){}})</script>
 </body>

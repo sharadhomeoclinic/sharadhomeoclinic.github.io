@@ -26,11 +26,7 @@ return o.bare ? t : t + ' ' + T.oclock;
 }
 function fmtRange(range, T) {
 const [a, b] = range;
-if (T.format === '12h') {
-const same = (toMin(a) < 720) === (toMin(b) < 720);
-return fmtTime(a, T, { bare: same }) + T.rangeSeparator + fmtTime(b, T);
-}
-return fmtTime(a, T, { bare: true }) + T.rangeSeparator + fmtTime(b, T);
+return fmtTime(a, T, { bare: T.format !== '12h' }) + T.rangeSeparator + fmtTime(b, T);
 }
 function fmtSessions(sessions, T) {
 return (sessions || []).map((r) => fmtRange(r, T)).join(T.sessionSeparator);
@@ -46,12 +42,17 @@ else rows.push({ key, days: [d], sessions: weekly[d] || [] });
 return rows;
 }
 function zonedNow(date, timeZone) {
+try {
 const parts = new Intl.DateTimeFormat('en-US', {
 timeZone, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
 }).formatToParts(date);
 const get = (t) => (parts.find((p) => p.type === t) || {}).value;
 const day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(get('weekday'));
-return { day, min: (Number(get('hour')) % 24) * 60 + Number(get('minute')) };
+const min = (Number(get('hour')) % 24) * 60 + Number(get('minute'));
+if (day > -1 && min >= 0 && min < 1440) return { day, min };
+} catch (e) { /* fall through to the fixed offset */ }
+const t = new Date(date.getTime() + 330 * 60000);
+return { day: t.getUTCDay(), min: t.getUTCHours() * 60 + t.getUTCMinutes() };
 }
 function computeStatus(weekly, now, soonMinutes) {
 const today = weekly[DAY_KEYS[now.day]] || [];
@@ -88,8 +89,9 @@ if (p && /\/$/.test(p) && !/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(p)) a.setAttribu
 });
 }
 function nowInClinic() {
-var m = /[?&]now=(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})/.exec(location.search);
-return m ? new Date(m[1] + ':00+05:30') : new Date();
+var m = location.protocol === 'file:' && /[?&]now=(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})/.exec(location.search);
+var d = m ? new Date(m[1] + ':00+05:30') : new Date();
+return isNaN(d.getTime()) ? new Date() : d; // a malformed ?now= falls back to the real time
 }
 function paintStatus() {
 if (!cfg) return;
@@ -105,24 +107,14 @@ $('b', el).textContent = main;
 $('.sd', el).textContent = sub;
 });
 var key = DAY_KEYS[now.day];
-var sessions = cfg.hours.weekly[key] || [];
-$$('[data-today]').forEach(function (el) {
-el.textContent = '';
-(sessions.length ? sessions.map(function (r) { return fmtRange(r, cfg.time); }) : [main]).forEach(function (t) {
-var line = document.createElement('span');
-line.className = 'nw';
-line.textContent = t;
-el.appendChild(line);
-});
-});
-$$('[data-today-label]').forEach(function (el) { el.textContent = cfg.todayLabel + ' · ' + cfg.days[key]; });
 $$('.hrs tbody tr').forEach(function (tr) {
 tr.classList.toggle('is-today', (' ' + tr.getAttribute('data-days') + ' ').indexOf(' ' + key + ' ') > -1);
 });
 }
-paintStatus();
-setInterval(paintStatus, 30000);
-document.addEventListener('visibilitychange', function () { if (!document.hidden) paintStatus(); });
+function safePaint() { try { paintStatus(); } catch (e) { /* keep the printed hours */ } }
+safePaint();
+setInterval(safePaint, 30000);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) safePaint(); });
 var toastEl = $('.toast');
 var toastTimer;
 function toast(msg, isError) {
@@ -135,6 +127,7 @@ clearTimeout(toastTimer);
 setTimeout(function () { span.textContent = msg.replace(/(\+\d{2}) (\d{5}) (\d{5})/g, '$1\u00a0$2\u00a0$3'); }, 50);
 toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, isError ? 9000 : 3200);
 }
+if (toastEl) toastEl.addEventListener('click', function () { clearTimeout(toastTimer); toastEl.classList.remove('show'); });
 function legacyCopy(text) {
 var active = document.activeElement;
 var ta = document.createElement('textarea');
@@ -198,7 +191,7 @@ box.classList.add('ready'); // hides the placeholder and its button
 if (hadFocus) f.focus();
 };
 f.title = cfg.mapTitle;
-f.referrerPolicy = 'no-referrer-when-downgrade';
+f.referrerPolicy = 'strict-origin-when-cross-origin';
 f.setAttribute('allowfullscreen', '');
 f.addEventListener('load', reveal);
 f.src = cfg.mapEmbed;
@@ -252,22 +245,32 @@ else location.href = href;
 window.addEventListener('pageshow', function (e) {
 if (!e.persisted) return;
 $$('.lang.go').forEach(function (g) { g.classList.remove('go'); });
-paintStatus();
+safePaint();
 });
+/* ---------- mobile bar: on phones (760 px and below) it is always on and the hero card has no buttons of its own
+(display: none, so the observer below reports them hidden); on tablets it shows whenever the hero's Call / WhatsApp /
+Directions buttons are not fully on screen. Floating WhatsApp (wide screens only): after the hero ---------- */
 var fab = $('.fab');
 var mbar = $('.mbar');
 var heroActs = $('[data-hero-actions]');
 var pastHero = false;
+var actsHidden = false;
 var blocked = 0;
 function syncFloating() {
 if (fab) fab.classList.toggle('show', pastHero && blocked === 0);
-if (mbar) mbar.classList.toggle('show', pastHero);
+if (mbar) {
+mbar.classList.toggle('show', actsHidden);
+mbar.inert = !actsHidden;
+}
 }
 if ('IntersectionObserver' in window && heroActs) {
 new IntersectionObserver(function (entries) {
-entries.forEach(function (en) { pastHero = !en.isIntersecting && en.boundingClientRect.top < 0; });
+entries.forEach(function (en) {
+actsHidden = en.intersectionRatio < 0.98;
+pastHero = !en.isIntersecting && en.boundingClientRect.top < 0;
+});
 syncFloating();
-}).observe(heroActs);
+}, { threshold: [0, 0.98] }).observe(heroActs);
 var inZone = [];
 var avoid = new IntersectionObserver(function (entries) {
 entries.forEach(function (en) {
@@ -278,9 +281,9 @@ else if (!en.isIntersecting && i > -1) inZone.splice(i, 1);
 blocked = inZone.length;
 syncFloating();
 }, { rootMargin: '-78% 0px 0px 0px' });
-$$('.mapf, .acts, .cta, .foot, .qcard, .con-art').forEach(function (el) { avoid.observe(el); });
+$$('.mapf, .acts, .cta, .foot, .con-art').forEach(function (el) { avoid.observe(el); });
 } else {
-pastHero = true;
+pastHero = actsHidden = true;
 syncFloating();
 }
 var line = $('.cta-art img[data-src]');
